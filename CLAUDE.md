@@ -1,0 +1,170 @@
+# CLAUDE.md – Headwind Zigbee Remote (ESP32-C6)
+
+Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, locker, knapp, direkt. User ist technisch versiert (IT, Homelab) – keine Grundlagen erklären.
+
+## Repo-Layout
+
+- `src/`, `include/` – Firmware (PlatformIO + pioarduino)
+- `include/config.h` – **alle** Pins und Konstanten zentral, nicht im Code verstreuen
+- `z2m/` – Zigbee2MQTT External Converter (ab M5)
+- `reference/headwind-ble-remote/` – Klon des Originals, **nur lokal** (gitignored), nicht committen
+
+## 1. Ziel
+
+Nachbau von **https://gitlab.com/cyc1ingsir/headwind-ble-remote** (GPL-3.0): eine physische Fernbedienung (Drehgeber + OLED) für den **Wahoo KICKR Headwind** Lüfter, die per BLE mit dem Lüfter spricht.
+
+Erweiterung gegenüber dem Original:
+- **ESP32-C6** statt klassischem ESP32
+- Gerät ist zusätzlich ein **Zigbee End Device** und hängt in Zigbee2MQTT (läuft in Home Assistant)
+- Über HA/Z2M: Lüfter steuern (Speed, An/Aus), Status sehen, und **Geräteeinstellungen konfigurieren** (persistiert im NVS)
+- Bedienung am Drehgeber funktioniert weiterhin unabhängig von HA
+
+Lizenz: abgeleitetes Werk → **GPL-3.0**, Original-Autor im README nennen.
+
+## 3. Hardware
+
+| Teil | Details | Hinweise |
+|---|---|---|
+| MCU | 3× „ESP32-C6 Mini Dev-Board“ (SuperMini-Bauform, USB-C) | **Chip-Aufdruck prüfen: ESP32-C6, nicht ESP32-C61** (C61 hat kein 802.15.4). Meist 4 MB Flash, native USB (kein UART-Chip). Onboard WS2812 an **GPIO8**, Status-LED meist an GPIO15. |
+| Display | 1,5" OLED 128×128, **SH1107**, **I2C**, 4 Pin, weiß | Pin-Reihenfolge VCC/GND auf der Platine prüfen. I2C-Adresse 0x3C oder 0x3D. |
+| Encoder | KY-040 (EC11, 20 Rastungen, mit Taster) | Version mit M7-Gewinde für Gehäusemontage. |
+| Strom | USB-C 5 V | Dauerbetrieb, keine Akku-Anforderung. |
+| Headwind | KICKR Headwind | Ab FW 1.0.3 bis zu 3 BLE-Verbindungen parallel → Remote blockiert Wahoo-App/Zwift nicht. |
+
+User hat einen 3D-Drucker → Gehäuse später als OpenSCAD. Montageort erfragen, bevor ein Gehäuse entsteht.
+
+### Pinbelegung (Vorschlag – gegen das echte Board prüfen)
+
+Vermeiden: Strapping-Pins **GPIO4, 5, 8, 9, 15**, USB **GPIO12/13**, UART0 **GPIO16/17**.
+
+| Funktion | GPIO |
+|---|---|
+| I2C SDA (OLED) | 6 |
+| I2C SCL (OLED) | 7 |
+| Encoder CLK (A) | 18 |
+| Encoder DT (B) | 19 |
+| Encoder SW | 20 |
+| RGB-LED (onboard WS2812) | 8 |
+
+## 4. Original-Projekt (Analyse)
+
+PlatformIO + Arduino, klassischer ESP32 (WROOM-32). Libs: NimBLE-Arduino 1.4.2, U8g2, ArduinoLog, AiEsp32RotaryEncoder, FastLED, OneButton, Uptime. Optionales Loki-Logging (WLAN) – **nicht übernehmen**.
+
+Dateien (`src/`): `main.cpp` (Setup/Loop, Scan, Connect), `headwindclient.*` (Protokoll), `headwindclientcallbacks.*` (onConnect/onDisconnect), `scancallbacks.*`, `headwinddisplay.*` (UI), `rgbstatusled.*`, `rotary-ky-40.h`; `include/logo.h` (XBM 100×64). BLE-Mitschnitte als pcapng in `BLE_captures/`. (Die 128×128-Variante im Original ist ein SSD1327 per SPI – nicht unser Display.)
+
+Verhalten:
+- Scannt **endlos** (`scanTime = 0`, aktiv, interval 45 / window 15) nach Gerätename mit Präfix **`"HEADWIND "`** (mit Leerzeichen), verbindet zum ersten Treffer, nach Disconnect wieder Endlos-Scan.
+- Connect-Params initial `setConnectionParams(12, 12, 0, 51)`, nach Connect `updateConnParams(120, 120, 0, 60)` (150 ms Intervall).
+- Encoder: Grenzen 0–100, kein Wrap, `setAcceleration(15)`, `ROTARY_ENCODER_STEPS 4`. Jede Änderung → Speed sofort senden.
+- Taster: Long-Press (1500 ms) → Modus OFF, aber nur wenn Speed == 0. Klick bei Speed 0 → Geräteinfo-Seite ein/aus (Hersteller, Serial, HW/FW-Rev, RSSI).
+- Display: Logo + Version beim Start, Statuszeile („scanning..“, „connecting...“), Soll-Speed groß (`u8g2_font_7Segments_26x42_mn`), Ist-Speed, Modus, Uptime, Disconnect-Zähler.
+- LED: CONNECTING blau, CONNECTED orange, DISCONNECTED violett; bei Speed-Notify Farbe nach Speed (`speed < 80 ? hue = 160 - 2*speed : hue = 250 - 2*(speed-80)`).
+
+Schwächen, die wir **nicht** übernehmen:
+- Endlos-Scan (Koexistenz-Problem, s. Abschnitt 6).
+- `initDevice()` setzt nach Connect blind Manual + Speed 0, wenn der Modus noch unbekannt ist (erste Notification noch nicht da) → laufender Lüfter wird beim Reconnect gestoppt. Stattdessen erste Notification abwarten (Timeout ~1–2 s).
+- `remoteCharacteristic0x20/0x19` im Header nicht mit `nullptr` initialisiert.
+
+## 5. Headwind BLE-Protokoll
+
+Alle UUIDs Basis `xxxxxxxx-0a7d-4ab3-97fa-f1500f9feb8b`:
+
+| Rolle | Service | Characteristic | Nutzung |
+|---|---|---|---|
+| Control | `a026ee0c-…` | `a026e038-…` (Handle 0x20) | Write (ohne Response) + **Notify abonnieren** |
+| Init | `a026ee01-…` | `a026e002-…` (Handle 0x19) | Write, kein Subscribe |
+| Device Info | `0x180A` | `0x2A29` Hersteller, `0x2A25` Serial, `0x2A27` HW-Rev, `0x2A26` FW-Rev | Read |
+
+Init-Sequenz nach Connect + Subscribe (Reihenfolge exakt so):
+1. auf `e038`: `01` → `03` → `05` → `06 75 00 00 AB BB 08 00 00`
+2. auf `e002`: `20 EE FC` → `23`
+
+Befehle (auf `e038`):
+- Speed setzen: `02 <0..100>` (vorher Modus Manual setzen, falls nicht Manual)
+- Modus setzen: `04 <mode>` mit `01` OFF, `02` HEARTRATE, `03` SPEED, `04` MANUAL
+
+Notification (auf `e038`): `FD 01 <speed> <mode>` (Länge ≥ 4). Modus > 4 → UNKNOWN.
+
+## 6. Architektur-Entscheidungen (verbindlich)
+
+### Zigbee-Rolle: End Device, NICHT Router
+ESP32-C6 hat **ein** 2,4-GHz-Radio für BLE + 802.15.4 (Time-Slicing). Espressif-Koexistenztabelle (ESP32-C6):
+
+| 802.15.4-Rolle | BLE Scan | BLE Advertising | BLE Connected |
+|---|---|---|---|
+| Scan | X | Y | Y |
+| Router | **X** | Y | Y |
+| End Device | **C1** (instabil) | Y | **Y** |
+
+Router braucht Dauerempfang; 802.15.4-Normal-RX hat niedrigste Priorität → **End Device**. USB-versorgt → nicht-schlafend konfigurieren (rx_on_when_idle bzw. kurzes Poll-Intervall), damit HA-Befehle sofort ankommen.
+
+### Kein Dauer-Scan
+- **Kopplungsmodus**: scannt nach `"HEADWIND "`, speichert MAC + Adresstyp im NVS (`Preferences`). Auslöser: keine MAC gespeichert, Long-Press beim Booten, oder HA-Schalter „Neu koppeln“.
+- **Normalbetrieb**: direkt per gespeicherter Adresse verbinden, kein Scan. Reconnect mit Backoff.
+- Scan-Phasen kurz halten.
+
+### Koexistenz-Konfig
+- `CONFIG_ESP_COEX_SW_COEXIST_ENABLE` ist default y, sobald BT und 802.15.4 aktiv sind.
+- Arduino-Lib-Builder `defconfig.esp32c6`: NimBLE an, Bluedroid aus, `CONFIG_ZB_ENABLED=y`, `CONFIG_ZB_ZED=y` → BLE + 802.15.4 parallel ist ein vorgesehener Fall.
+- **Kein WLAN** im Normalbetrieb. Updates per USB, optional später Zigbee-OTA.
+
+### Framework & Libs
+- **PlatformIO + pioarduino** (Arduino-Core 3.3.x+).
+- Board-Basis `esp32-c6-devkitm-1` (4 MB), Flashgröße gegen echtes Board prüfen. Native USB: `-DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1`.
+- Zigbee: Arduino-Zigbee-Lib aus dem Core. `-DZIGBEE_MODE_ED`, Partitionstabelle mit `zb_storage` + `zb_fct`. Beispiele im Core: `Zigbee_Analog_Input_Output`, `Zigbee_Binary_Input_Output`, `Zigbee_Multistate_Input_Output`, `Zigbee_Fan_Control`, `Zigbee_OTA_Client`.
+- BLE: **Risiko zuerst klären** – NimBLE-Arduino 2.x vs. im Core vorkompilierter NimBLE-Host (Symbolkonflikte?). Fallback: Core-BLE-Lib oder esp-nimble-cpp. Entscheidung in M1/M2 per echtem Build.
+- Display: **U8g2**, `U8G2_SH1107_128X128_F_HW_I2C`. Falls versetzt: `PIMORONI_128X128`, `SEEED_128X128`. Display-Typ per Build-Flag umschaltbar (SH1106 1,3" als Alternative). Nur geänderte Bereiche neu zeichnen (`updateDisplayArea`) – I2C-Vollbild ≈ 50 ms.
+- LED: Core-Funktion `rgbLedWrite()` statt FastLED.
+- Encoder: AiEsp32RotaryEncoder auf C6 prüfen, sonst eigene ISR-Quadraturauswertung mit Beschleunigung.
+- Taster: OneButton.
+
+## 7. Zigbee-Exposition (HA via Zigbee2MQTT)
+
+Nur Standard-ZCL-Cluster. Pro Analog-Wert ein eigener Endpoint. Basic-Cluster: `DIY` / `HeadwindRemote`, SW-Build-ID = Firmware-Version.
+
+| HA-Entity | Cluster | Richtung | Funktion |
+|---|---|---|---|
+| Lüfter-Speed 0–100 % | Analog Output | R/W, Reporting | Speed setzen/zurücklesen |
+| Lüfter an/aus | On/Off | R/W | An = Manual mit letzter Speed; Aus = Modus OFF |
+| Headwind verbunden | Binary Input | R, Reporting | BLE-Verbindungsstatus |
+| Headwind-Modus | Multistate Input (OFF/HR/SPEED/MANUAL) | R | aktueller Modus |
+| BLE-RSSI | Analog Input | R | Diagnose |
+| Encoder-Beschleunigung | Analog Output | R/W | Konfig, NVS |
+| Display-Helligkeit | Analog Output | R/W | Konfig, NVS |
+| LED-Helligkeit | Analog Output | R/W | Konfig, NVS |
+| Display-Timeout (s) | Analog Output | R/W | Konfig, NVS (0 = aus) |
+| Neu koppeln | On/Off (eigener EP) | W | startet Kopplungsscan, setzt sich danach zurück |
+
+Am Drehgeber geänderte Werte per Attribut-Reporting nach Z2M zurückmelden. Speed-Reporting entprellen (~300 ms Ruhe am Encoder).
+
+Dazu ein **Z2M External Converter** (JS, `modernExtend`: numeric/binary/enumLookup/onOff): Endpoints benennen, Modus als Enum, Konfig-Werte als Settings kategorisiert. Ablage in Z2M: `external_converters/`.
+
+## 8. Konfig/Persistenz
+- NVS (`Preferences`): Headwind-MAC + Adresstyp, Encoder-Beschleunigung, Display-/LED-Helligkeit, Display-Timeout, letzte Speed.
+- Zigbee-Netzwerkdaten in `zb_storage`. Factory-Reset (Zigbee + NVS) per sehr langem Druck beim Booten (~10 s), auf dem Display bestätigen.
+
+## 9. Meilensteine
+
+- **M0 Repo**: Git + GitHub, CLAUDE.md, README (Attribution), LICENSE, `.gitignore`, `platformio.ini`-Gerüst.
+- **M1 Toolchain**: pioarduino-Build für C6, LED blinkt an GPIO8, Serial-Log über USB-CDC. BLE-Lib-Frage per Testbuild mit BLE + Zigbee gleichzeitig klären.
+- **M2 Koexistenz-Spike (Go/No-Go)**: BLE-Central zum Headwind (Scan, Init, Notify, Speed setzen) + Zigbee ED mit **einem** Analog Output „Speed“. In Z2M anlernen. 30 min Speed aus HA hin und her, Abbrüche und Latenz loggen. **Erst bei stabilem Ergebnis weiter – vorher keinen großen Port.**
+- **M3 UI-Port**: SH1107 (Layout 128×128 neu, große Ziffern), Encoder mit Beschleunigung, Taster, LED.
+- **M4 Kopplung + Reconnect**: NVS-MAC, Direkt-Connect, Backoff, Kopplungsmodus.
+- **M5 Zigbee komplett**: alle Entities aus Abschnitt 7, Reporting, Konfig via HA, Z2M Converter, Test in HA.
+- **M6 Feinschliff**: Factory-Reset, optional Zigbee-OTA, Gehäuse (OpenSCAD) nach Klärung des Montageorts.
+
+## 10. Offene Fragen an den User
+- KY-040 schon gekauft? Breadboard/Jumper vorhanden?
+- Foto vom Board-Aufdruck (Pinbelegung, Chip-Markierung C6 vs. C61)
+- Headwind-Firmware-Version
+- Montageort für Gehäuse/Halterung
+
+## 11. Referenzen
+- Original: https://gitlab.com/cyc1ingsir/headwind-ble-remote
+- ESP-IDF RF Coexistence (C6): https://docs.espressif.com/projects/esp-idf/en/latest/esp32c6/api-guides/coexist.html
+- ESP-IDF Coex-Kconfig: https://github.com/espressif/esp-idf/blob/master/components/esp_coex/Kconfig
+- Arduino Lib-Builder C6-Config: https://github.com/espressif/esp32-arduino-lib-builder/blob/master/configs/defconfig.esp32c6
+- Arduino-ESP32 Zigbee-Lib: https://github.com/espressif/arduino-esp32/tree/master/libraries/Zigbee
+- pioarduino: https://github.com/pioarduino/platform-espressif32
+- U8g2: https://github.com/olikraus/u8g2
+- Headwind Firmware Release Notes: https://support.wahoofitness.com/hc/en-us/articles/360000760259-KICKR-HEADWIND-Firmware-Release-Notes
