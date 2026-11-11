@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# STLs exportieren und Renders erzeugen (OpenSCAD >= 2025 mit manifold-Backend)
+set -euo pipefail
+cd "$(dirname "$0")"
+SCAD=headwind_remote.scad
+IMG=../docs/img
+mkdir -p stl "$IMG"
+R=(--backend=manifold --render --colorscheme=Tomorrow)
+
+for p in body lid knob; do
+  openscad -D "part=\"$p\"" --backend=manifold -o "stl/$p.stl" "$SCAD" &
+done
+openscad -D 'part="assembly"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,28,55,0,330,250 -o "$IMG/render_assembly.png" "$SCAD" &
+openscad -D 'part="exploded"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,45,60,0,330,300 -o "$IMG/render_exploded.png" "$SCAD" &
+openscad -D 'part="body"'     "${R[@]}" --imgsize=1200,900  --camera=0,42,20,50,0,210,220 -o "$IMG/render_body.png" "$SCAD" &
+openscad -D 'part="lid"'      "${R[@]}" --imgsize=1200,900  --camera=0,0,0,35,0,20,0 --viewall --autocenter -o "$IMG/render_lid_bottom.png" "$SCAD" &
+wait
+echo "fertig: stl/ + $IMG/"

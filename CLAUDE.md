@@ -6,8 +6,24 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 
 - `src/`, `include/` – Firmware (PlatformIO + pioarduino)
 - `include/config.h` – **alle** Pins und Konstanten zentral, nicht im Code verstreuen
-- `z2m/` – Zigbee2MQTT External Converter (ab M5)
+- `z2m/` – Zigbee2MQTT External Converter (`headwind_remote.mjs`) + Anleitung
+- `enclosure/` – OpenSCAD-Gehäuse, `build.sh` erzeugt `stl/` und `docs/img/`
+- `docs/` – Architektur (`architecture.md`), Renders, Übersichtsseite (`overview.html`, als Artifact veröffentlicht)
 - `reference/headwind-ble-remote/` – Klon des Originals, **nur lokal** (gitignored), nicht committen
+
+## Stand (2026-11-11)
+
+- Auf User-Wunsch wurden M3–M6 vorgezogen. Firmware komplett, Z2M-Converter, Gehäuse + STLs existieren.
+- **Nichts davon ist auf Hardware getestet.** M2 (Koexistenz-Spike) bleibt Go/No-Go – erster Flash = Spike.
+- Toolchain: `pio` via `uv tool install platformio`, OpenSCAD via `brew install --cask openscad@snapshot` (stabiler Cask ist gesperrt).
+
+## Entschieden in M1
+- **BLE-Lib: Core `libraries/BLE`** (Arduino 3.3.12, NimBLE-Backend auf C6). Baut zusammen mit Zigbee ED ohne Konflikte, keine Extra-Lib.
+- Core-Makro `PIN_RGB_LED` existiert → eigene Namen `PIN_LED_*`.
+- **Eigene `partitions.csv`**: 2× 1,8 MB OTA-Slots + `zb_storage`/`zb_fct`, kein SPIFFS (Default `zigbee.csv` hat nur 1,25 MB/App).
+- Arduino-Zigbee: `set*()` ruft den eigenen Change-Callback auf → `localSet`-Guard in `zigbee_iface.cpp`. Multistate-State-Namen sind in der Lib auskommentiert → nur Anzahl setzen, Namen im Converter.
+- Z2M-Converter mit eigenen fz/tz statt `modernExtend`, weil `endpointNames` Property-Suffixe erzeugt (`speed_speed`).
+- Gehäuse: vorerst **Tisch-Pultform** (Montageort offen), Deckplatte face-down drucken.
 
 ## 1. Ziel
 
@@ -155,9 +171,10 @@ Dazu ein **Z2M External Converter** (JS, `modernExtend`: numeric/binary/enumLook
 
 ## 10. Offene Fragen an den User
 - KY-040 schon gekauft? Breadboard/Jumper vorhanden?
+- Maße der echten Module (OLED-Platine/Löcher, SuperMini-Dicke, USB-Höhe) fürs Gehäuse
 - Foto vom Board-Aufdruck (Pinbelegung, Chip-Markierung C6 vs. C61)
 - Headwind-Firmware-Version
-- Montageort für Gehäuse/Halterung
+- Montageort für Gehäuse/Halterung (aktuell Tischgehäuse als Default)
 
 ## 11. Referenzen
 - Original: https://gitlab.com/cyc1ingsir/headwind-ble-remote

@@ -1,0 +1,295 @@
+// Headwind Zigbee Remote – Tischgehäuse (Pultform), PETG
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Teile:  part = "body" | "lid" | "knob" | "assembly" | "exploded"
+// Export: openscad -D 'part="body"' -o stl/body.stl headwind_remote.scad
+//
+// Druck (PETG): 0,2 mm Layer, 4 Perimeter, 25 % Gyroid, keine Stützen.
+//   body: Boden aufs Bett.  lid: Sichtseite aufs Bett (glatte Front).  knob: Mulde oben.
+//
+// ALLE Modulmaße sind Richtwerte – vor dem Druck an den echten Teilen nachmessen!
+
+part = "assembly";
+$fn = 64;
+
+// ---------------- Gehäuse ----------------
+W        = 66;     // Breite (x)
+D        = 85;     // Tiefe (y, Front = 0)
+H_FRONT  = 22;     // Höhe Vorderkante
+ANGLE    = 15;     // Neigung der Deckplatte
+WALL     = 2.4;
+FLOOR    = 2.4;
+R_CORNER = 6;
+LID_T    = 2.4;    // Deckplattenstärke (M7-Gewinde des KY-040 reicht für ≤ 3 mm)
+LIP_H    = 2.0;    // Zentrierrand unter der Deckplatte
+FIT      = 0.3;    // Spiel Deckplatte/Body
+
+// ---------------- Schrauben ----------------
+BOSS_D     = 7;
+SCREW_PILOT= 2.5;  // M3 selbstschneidend in PETG
+SCREW_CLR  = 3.4;
+SCREW_HEAD = 6.4;  // Senkkopf M3
+BOSS_INSET = 5.2;  // Bossmitte ab Außenkante
+BOSS_TOP_L = 14;   // Länge des schrägen Kopfstücks (Schraubtiefe)
+
+// ---------------- ESP32-C6 SuperMini ----------------
+ESP_W   = 18.0;
+ESP_L   = 22.6;
+ESP_PCB = 1.0;
+ESP_STANDOFF = 2.0;
+USB_W   = 12.5;    // Ausschnitt für Stecker-Overmold
+USB_H   = 7.0;
+USB_ZC  = 1.6;     // Buchsenmitte über PCB-Oberseite
+
+// ---------------- OLED 1,5" SH1107 (I2C, 4 Pin) ----------------
+OLED_PCB    = [36.0, 42.0];  // x, y (y entlang Neigung, Pins hinten)
+OLED_PCB_T  = 1.6;
+OLED_GLASS  = [34.0, 34.0, 1.6];
+OLED_GLASS_Y= 1.0;           // Glasabstand zur vorderen PCB-Kante
+OLED_ACTIVE = [27.0, 27.0];  // sichtbare Fläche
+OLED_HOLES  = [[2.0, 2.0], [34.0, 2.0], [2.0, 40.0], [34.0, 40.0]]; // ab PCB-Ecke vorne links
+OLED_HOLE_D = 1.8;           // M2-Pilot
+OLED_POCKET = 0.8;           // Glas sitzt so tief in einer Tasche der Deckplatte
+OLED_STANDOFF = OLED_GLASS[2] - OLED_POCKET;
+
+// ---------------- KY-040 ----------------
+ENC_HOLE   = 7.4;    // M7-Gewinde
+ENC_PCB    = [19.0, 32.0, 1.6];
+ENC_BODY   = [12.0, 12.0, 6.5];
+ENC_SHAFT_D= 6.0;
+ENC_SHAFT_FLAT = 4.5;
+ENC_SHAFT_L= 15.0;   // ab Gewindeschulter
+
+// ---------------- Layout auf der Deckplatte (lokale Koordinaten) ----------------
+L_LID   = D / cos(ANGLE);
+ENC_Y   = 20;   // weit vorne, damit der Knopf das Display nicht verdeckt
+DISP_Y  = L_LID - WALL - 2 - OLED_PCB[1];   // vordere PCB-Kante
+LED_POS = [21, ENC_Y];                       // kleines Lichtfenster für die RGB-LED
+LED_D   = 3.0;
+
+// ---------------- Knopf ----------------
+KNOB_D = 30;
+KNOB_H = 13;
+KNOB_HOLE = KNOB_H - 4;   // D-Loch-Tiefe (Welle sitzt auf, Mulde bleibt geschlossen)
+
+// =====================================================================
+function topZ(y) = H_FRONT + y * tan(ANGLE);
+H_BACK = topZ(D);
+
+module lidFrame() { translate([0, 0, H_FRONT]) rotate([ANGLE, 0, 0]) children(); }
+
+module footprint(inset = 0) {
+    translate([-W/2 + inset, inset])
+        offset(r = max(R_CORNER - inset, 0.5)) offset(delta = -max(R_CORNER - inset, 0.5))
+            square([W - 2*inset, D - 2*inset]);
+}
+
+module belowTop(extra = 0) {   // Halbraum unter der Deckplattenebene
+    lidFrame() translate([-500, -500, -1000 + extra]) cube([1000, 1000, 1000]);
+}
+
+module bossPositions() {
+    for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET])
+        translate([sx * (W/2 - BOSS_INSET), ly, 0]) children();
+}
+
+module espPos() {   // ESP-Platine hinten mittig, USB-C zur Rückwand
+    translate([-ESP_W/2, D - WALL - ESP_L, FLOOR + ESP_STANDOFF]) children();
+}
+
+// ---------------- Body ----------------
+module body() {
+    difference() {
+        union() {
+            difference() {
+                intersection() { linear_extrude(H_BACK + 10) footprint(); belowTop(); }
+                // Innenraum
+                translate([0, 0, FLOOR]) linear_extrude(H_BACK + 20) footprint(WALL);
+            }
+            // Schraubdome: Kopfstück senkrecht zur Deckplatte, darunter senkrechte Säule bis zum Boden
+            // (Hull -> keine Überhänge)
+            intersection() {
+                for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET]) hull() {
+                    lidFrame() translate([sx * (W/2 - BOSS_INSET), ly, -BOSS_TOP_L]) cylinder(d = BOSS_D, h = BOSS_TOP_L + 1);
+                    translate([sx * (W/2 - BOSS_INSET), ly * cos(ANGLE) + BOSS_TOP_L * sin(ANGLE), 0])
+                        cylinder(d = BOSS_D, h = H_FRONT + ly * sin(ANGLE) - BOSS_TOP_L * cos(ANGLE));
+                }
+                linear_extrude(H_BACK) footprint(0.1);
+                belowTop();
+            }
+            // ESP-Wiege: Auflageleisten + Seitenführung mit Schnapp-Nase
+            espCradle();
+        }
+        // Pilotbohrungen
+        lidFrame() bossPositions() translate([0, 0, -12]) cylinder(d = SCREW_PILOT, h = 13);
+        // USB-C
+        translate([0, D - WALL/2, FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC])
+            rotate([90, 0, 0]) roundedRect([USB_W, USB_H], 2, WALL + 2, center = true);
+        // Gummifüße Ø10 × 0,8
+        for (sx = [-1, 1], y = [10, D - 10])
+            translate([sx * (W/2 - 10), y, -0.01]) cylinder(d = 10.4, h = 0.8);
+    }
+}
+
+module espCradle() {
+    rail = 2.0;
+    espPos() {
+        // Auflage unter den Längskanten
+        for (x = [0, ESP_W - 1.5]) translate([x, 0, -ESP_STANDOFF]) cube([1.5, ESP_L, ESP_STANDOFF]);
+        // Seitenführung
+        for (x = [-rail - 0.2, ESP_W + 0.2])
+            translate([x, 0, -ESP_STANDOFF]) cube([rail, ESP_L, ESP_STANDOFF + ESP_PCB + 1.2]);
+        // Schnapp-Nasen über der PCB
+        for (x = [-0.6, ESP_W - 0.4]) translate([x, ESP_L/2 - 3, ESP_PCB + 0.15]) cube([1.0, 6, 1.0]);
+        // vorderer Anschlag
+        translate([-rail - 0.2, -2, -ESP_STANDOFF]) cube([ESP_W + 2*rail + 0.4, 2, ESP_STANDOFF + 1]);
+    }
+}
+
+module roundedRect(size, r, h, center = false) {
+    translate(center ? [0, 0, -h/2] : [0, 0, 0])
+        linear_extrude(h) offset(r = r) offset(delta = -r) square(size, center = true);
+}
+
+// ---------------- Deckplatte ----------------
+module lid() {
+    difference() {
+        union() {
+            // Platte, auf Body-Grundriss beschnitten
+            intersection() {
+                lidFrame() translate([-W/2 - 5, -5, 0]) cube([W + 10, L_LID + 10, LID_T]);
+                linear_extrude(H_BACK + 20) footprint();
+            }
+            // Zentrierrand
+            difference() {
+                intersection() {
+                    lidFrame() translate([-W/2, 0, -LIP_H]) cube([W, L_LID, LIP_H]);
+                    difference() {
+                        linear_extrude(H_BACK + 20) footprint(WALL + FIT);
+                        linear_extrude(H_BACK + 20) footprint(WALL + FIT + 1.6);
+                    }
+                }
+                lidFrame() bossPositions() translate([0, 0, -LIP_H - 1]) cylinder(d = BOSS_D + 1.0, h = LIP_H + 1);
+            }
+            // OLED-Abstandshalter (Glas liegt an der Platte an)
+            lidFrame() oledPos() for (h = OLED_HOLES)
+                translate([h[0], h[1], -OLED_STANDOFF]) cylinder(d = 4.2, h = OLED_STANDOFF + 0.01);
+        }
+        lidFrame() {
+            // Displayfenster mit 45°-Fase nach außen
+            oledPos() translate([OLED_PCB[0]/2, OLED_GLASS_Y + OLED_GLASS[1]/2, 0]) {
+                translate([0, 0, -0.01]) roundedRect(OLED_ACTIVE + [1, 1], 1, LID_T + 0.02);
+                translate([0, 0, LID_T - 1.2]) hull() {
+                    roundedRect(OLED_ACTIVE + [1, 1], 1, 0.01);
+                    translate([0, 0, 1.21]) roundedRect(OLED_ACTIVE + [3.4, 3.4], 1, 0.01);
+                }
+                // Tasche für das Glas
+                translate([0, 0, -0.01]) roundedRect([OLED_GLASS[0] + 0.6, OLED_GLASS[1] + 0.6], 0.5, OLED_POCKET + 0.01);
+            }
+            oledPos() for (h = OLED_HOLES) translate([h[0], h[1], -OLED_GLASS[2] - 0.1]) cylinder(d = OLED_HOLE_D, h = OLED_STANDOFF + 0.1 + LID_T - 0.8);
+            // Encoder
+            translate([0, ENC_Y, -5]) cylinder(d = ENC_HOLE, h = 10);
+            // LED-Lichtfenster
+            translate([LED_POS[0], LED_POS[1], -5]) cylinder(d = LED_D, h = 10);
+            // Schrauben mit Senkung
+            bossPositions() {
+                translate([0, 0, -5]) cylinder(d = SCREW_CLR, h = 10);
+                translate([0, 0, LID_T - 1.7]) cylinder(d1 = SCREW_CLR, d2 = SCREW_HEAD, h = 1.71);
+            }
+        }
+    }
+}
+
+module oledPos() { translate([-OLED_PCB[0]/2, DISP_Y, 0]) children(); }
+
+// ---------------- Knopf ----------------
+module knob() {
+    grip_n = 30;
+    difference() {
+        union() {
+            // Rändelung
+            intersection() {
+                cylinder(d = KNOB_D, h = KNOB_H);
+                union() {
+                    cylinder(d = KNOB_D - 1.6, h = KNOB_H);
+                    for (i = [0 : grip_n - 1]) rotate([0, 0, i * 360 / grip_n])
+                        translate([KNOB_D/2 - 0.8, 0, 0]) cylinder(d = 1.6, h = KNOB_H, $fn = 12);
+                }
+            }
+        }
+        // Fase oben
+        translate([0, 0, KNOB_H - 1.2]) difference() {
+            cylinder(d = KNOB_D + 2, h = 2);
+            cylinder(d1 = KNOB_D, d2 = KNOB_D - 2.4, h = 1.2);
+        }
+        // Mulde
+        translate([0, 0, KNOB_H + 14.2]) sphere(r = 16, $fn = 96);   // ~1,8 mm tiefe Mulde
+        // Markierung
+        translate([0, KNOB_D/2 - 4.5, KNOB_H - 2.5]) cylinder(d = 2, h = 5);
+        // D-Welle, von unten
+        translate([0, 0, -0.01]) intersection() {
+            cylinder(d = ENC_SHAFT_D + 0.25, h = KNOB_HOLE);
+            translate([-5, -(ENC_SHAFT_D + 0.25)/2, 0]) cube([10, ENC_SHAFT_FLAT + 0.15 + 0.125, KNOB_HOLE]);
+        }
+        // Freiraum für Mutter/Gewinde
+        translate([0, 0, -0.01]) cylinder(d = 13, h = 2.5);
+    }
+}
+
+// ---------------- Dummy-Bauteile (nur Darstellung) ----------------
+module espDummy() {
+    espPos() {
+        color("#1a1a1a") cube([ESP_W, ESP_L, ESP_PCB]);
+        color("silver") translate([ESP_W/2 - 4.5, ESP_L - 7, ESP_PCB]) cube([9, 7.5, 3.2]);
+        color("#333") translate([ESP_W/2 - 3.5, 5, ESP_PCB]) cube([7, 7, 1]);
+        color("white") translate([3, 3, ESP_PCB]) cube([1.6, 1.6, 0.8]);
+    }
+}
+
+module oledDummy() {
+    lidFrame() oledPos() translate([0, 0, OLED_POCKET - OLED_GLASS[2]]) {
+        color("#0b3d2e") translate([0, 0, -OLED_PCB_T]) cube([OLED_PCB[0], OLED_PCB[1], OLED_PCB_T]);
+        color("#111") translate([(OLED_PCB[0] - OLED_GLASS[0])/2, OLED_GLASS_Y, 0]) cube(OLED_GLASS);
+        // "Pixel": Anzeige 42 %
+        color("white") translate([OLED_PCB[0]/2, OLED_GLASS_Y + OLED_GLASS[1]/2, OLED_GLASS[2]]) {
+            translate([-10, -2, 0]) cube([7, 14, 0.05]);
+            translate([-1.5, -2, 0]) cube([7, 14, 0.05]);
+            translate([-13.5, -11, 0]) cube([27, 3, 0.05]);
+            translate([-13.5, 11, 0]) cube([16, 1.2, 0.05]);
+        }
+    }
+}
+
+module encDummy() {
+    lidFrame() translate([0, ENC_Y, 0]) {
+        color("#2a5db0") translate([-ENC_PCB[0]/2, -10, -ENC_BODY[2] - ENC_PCB[2]]) cube(ENC_PCB);
+        color("silver") translate([-ENC_BODY[0]/2, -ENC_BODY[1]/2, -ENC_BODY[2]]) cube(ENC_BODY);
+        color("silver") cylinder(d = 7, h = LID_T + 2);
+        color("silver") translate([0, 0, LID_T]) cylinder(d = 11, h = 2, $fn = 6);  // Mutter
+    }
+}
+
+module knobPlaced(dz = 0) {
+    lidFrame() translate([0, ENC_Y, ENC_SHAFT_L - KNOB_HOLE + dz]) color("#333") knob();
+}
+
+PETG = "#e8e8ea";
+PETG_ACCENT = "#ff6a13";
+
+module assembly(explode = 0) {
+    color(PETG) body();
+    espDummy();
+    translate([0, 0, explode]) {
+        color(PETG_ACCENT) lid();
+        oledDummy();
+        encDummy();
+        knobPlaced(explode * 0.6);
+    }
+}
+
+if (part == "body") body();
+else if (part == "lid")   // Sichtseite aufs Bett
+    translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) lid();
+else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
+else if (part == "exploded") assembly(35);
+else assembly(0);

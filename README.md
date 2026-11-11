@@ -2,9 +2,11 @@
 
 Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind™ auf Basis eines **ESP32-C6**. Spricht per BLE mit dem Lüfter und hängt gleichzeitig als **Zigbee End Device** in Zigbee2MQTT / Home Assistant.
 
-> Status: in Entwicklung (M0). Koexistenz BLE + Zigbee wird zuerst in einem Spike verifiziert.
+> Status: Firmware, Z2M-Converter und Gehäuse sind fertig. Auf Hardware ist noch nichts getestet, der Koexistenz-Spike steht aus.
 
-## Features (geplant)
+![Render](docs/img/render_assembly.png)
+
+## Features
 
 - Speed 0–100 % per Drehgeber, Modus-Anzeige, Geräteinfo
 - Steuerung und Status über Home Assistant (Zigbee2MQTT, Standard-ZCL-Cluster + External Converter)
@@ -17,7 +19,25 @@ Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind�
 - 1,5" OLED 128×128, SH1107, I2C
 - KY-040 Drehgeber mit Taster
 
-Pinbelegung: siehe [`include/config.h`](include/config.h).
+Pinbelegung: siehe [`include/config.h`](include/config.h). Architektur: [`docs/architecture.md`](docs/architecture.md).
+
+## Bedienung
+
+| Aktion | Wirkung |
+|---|---|
+| Drehen | Speed 0–100 % (setzt Modus MANUAL) |
+| Klick | Geräteinfo ein/aus |
+| Langer Druck (1,5 s) | Lüfter an (letzte Speed) / aus |
+| Taster beim Booten 3 s | Kopplungsmodus (Scan nach `HEADWIND `) |
+| Taster beim Booten 10 s | Factory-Reset (NVS + Zigbee) |
+
+## Home Assistant / Zigbee2MQTT
+
+Converter und Anleitung: [`z2m/`](z2m/README.md).
+
+## Gehäuse
+
+Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Modulmaße vorher nachmessen.
 
 ## Build
 
@@ -25,6 +45,8 @@ PlatformIO mit [pioarduino](https://github.com/pioarduino/platform-espressif32):
 
 ```bash
 pio run -e headwind-c6 -t upload && pio device monitor
+# 1,3" SH1106 statt SH1107:
+pio run -e headwind-c6-sh1106 -t upload
 ```
 
 ## Credits
