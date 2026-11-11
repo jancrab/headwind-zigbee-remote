@@ -4,9 +4,14 @@
 
 #include <stdint.h>
 
+#ifndef FW_VERSION
+#define FW_VERSION "dev"
+#endif
+
 // ---------------------------------------------------------------------------
 // Pins (ESP32-C6 SuperMini) – gegen Board-Aufdruck prüfen!
 // Vermeiden: Strapping 4/5/8/9/15, USB 12/13, UART0 16/17
+// (Namen bewusst != Core-Makros wie PIN_RGB_LED)
 // ---------------------------------------------------------------------------
 constexpr uint8_t PIN_I2C_SDA = 6;
 constexpr uint8_t PIN_I2C_SCL = 7;
@@ -15,7 +20,10 @@ constexpr uint8_t PIN_ENC_CLK = 18;  // A
 constexpr uint8_t PIN_ENC_DT  = 19;  // B
 constexpr uint8_t PIN_ENC_SW  = 20;
 
-constexpr uint8_t PIN_RGB_LED = 8;   // onboard WS2812 (Strapping-Pin, nur Ausgang)
+constexpr uint8_t PIN_LED_RGB = 8;   // onboard WS2812 (Strapping-Pin, nur Ausgang)
+
+// KY-040: Flanken pro Rastung (EC11 meist 4)
+constexpr uint8_t ENC_STEPS_PER_DETENT = 4;
 
 // ---------------------------------------------------------------------------
 // Headwind BLE
@@ -28,15 +36,45 @@ constexpr uint8_t PIN_RGB_LED = 8;   // onboard WS2812 (Strapping-Pin, nur Ausga
 #define HW_UUID_CHR_INIT    "a026e002-0a7d-4ab3-97fa-f1500f9feb8b"
 
 enum class HeadwindMode : uint8_t {
+  Unknown = 0,
   Off = 1,
   HeartRate = 2,
   Speed = 3,
   Manual = 4,
-  Unknown = 0xFF,
 };
 
 // ---------------------------------------------------------------------------
 // Timing
 // ---------------------------------------------------------------------------
-constexpr uint32_t FIRST_NOTIFY_TIMEOUT_MS = 2000;  // nach Connect auf Modus warten
-constexpr uint32_t SPEED_REPORT_DEBOUNCE_MS = 300;  // Encoder-Ruhe vor Zigbee-Report
+constexpr uint32_t BLE_CONNECT_TIMEOUT_MS   = 5000;
+constexpr uint32_t FIRST_NOTIFY_TIMEOUT_MS  = 2000;   // nach Connect auf Modus warten
+constexpr uint32_t PAIR_SCAN_BURST_S        = 8;      // ein Scan-Burst
+constexpr uint8_t  PAIR_SCAN_BURSTS         = 8;      // ~1 min Kopplungsfenster
+constexpr uint32_t RECONNECT_BACKOFF_MIN_MS = 1000;
+constexpr uint32_t RECONNECT_BACKOFF_MAX_MS = 60000;
+constexpr uint32_t RSSI_POLL_MS             = 10000;
+constexpr uint32_t SPEED_SEND_INTERVAL_MS   = 100;    // max. BLE-Write-Rate vom Encoder
+constexpr uint32_t SPEED_REPORT_DEBOUNCE_MS = 300;    // Encoder-Ruhe vor Zigbee-Report
+constexpr uint32_t ENCODER_HOLD_SYNC_MS     = 1500;   // so lange gewinnt der Encoder ggü. Notify
+constexpr uint32_t RSSI_REPORT_MS           = 60000;
+
+constexpr uint32_t BOOT_PAIR_HOLD_MS  = 3000;   // Taster beim Booten: Kopplungsmodus
+constexpr uint32_t BOOT_RESET_HOLD_MS = 10000;  // Taster beim Booten: Factory-Reset
+
+// ---------------------------------------------------------------------------
+// Zigbee
+// ---------------------------------------------------------------------------
+#define ZB_MANUFACTURER "DIY"
+#define ZB_MODEL        "HeadwindRemote"
+
+// Endpoint-Nummern – müssen zum Z2M-Converter (z2m/headwind_remote.mjs) passen!
+constexpr uint8_t EP_SPEED      = 1;   // Analog Output 0–100
+constexpr uint8_t EP_FAN        = 2;   // On/Off
+constexpr uint8_t EP_CONNECTED  = 3;   // Binary Input
+constexpr uint8_t EP_MODE       = 4;   // Multistate Input
+constexpr uint8_t EP_RSSI       = 5;   // Analog Input
+constexpr uint8_t EP_ENC_ACCEL  = 6;   // Analog Output (Konfig)
+constexpr uint8_t EP_DISP_BRIGHT = 7;  // Analog Output (Konfig)
+constexpr uint8_t EP_LED_BRIGHT = 8;   // Analog Output (Konfig)
+constexpr uint8_t EP_DISP_TIMEOUT = 9; // Analog Output (Konfig)
+constexpr uint8_t EP_REPAIR     = 10;  // On/Off (Neu koppeln)
