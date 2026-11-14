@@ -197,7 +197,7 @@ void syncHeadwind() {
 
 void setup() {
   Serial.begin(115200);
-  delay(300);
+  for (uint32_t t = millis(); !Serial && millis() - t < 3000;) delay(10);  // USB-CDC-Host abwarten (Boot-Log)
   log_i("Headwind Zigbee Remote %s", FW_VERSION);
 
   settings::load();
@@ -225,8 +225,8 @@ void setup() {
   button.attachLongPressStart(onLongPress);
 
   target = settings::get().lastSpeed;  // nur Anzeige bis zum ersten Status
-  headwind::begin(boot == BootAction::Pair);
   zb::begin(eraseZigbee);
+  headwind::begin(boot == BootAction::Pair, zb::connected);
   reportAll(headwind::status());
 }
 

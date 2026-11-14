@@ -58,6 +58,15 @@ constexpr uint32_t SPEED_REPORT_DEBOUNCE_MS = 300;    // Encoder-Ruhe vor Zigbee
 constexpr uint32_t ENCODER_HOLD_SYNC_MS     = 1500;   // so lange gewinnt der Encoder ggü. Notify
 constexpr uint32_t RSSI_REPORT_MS           = 60000;
 
+// BLE-Verbindungsparameter nach dem Connect (Einheiten laut BLE-Spec)
+// Intervall 120 * 1,25 ms = 150 ms. Supervision-Timeout 400 * 10 ms = 4 s – das Original
+// hatte 600 ms, das reißt mit Zigbee im Time-Slicing nach wenigen verpassten Events ab.
+constexpr uint16_t BLE_CONN_INTERVAL   = 120;
+constexpr uint16_t BLE_CONN_LATENCY    = 0;
+constexpr uint16_t BLE_SUPERVISION_TO  = 400;
+// BLE-Connect/Scan erst starten, wenn Zigbee im Netz ist (Initiating + Rejoin blockieren sich)
+constexpr uint32_t ZB_STARTUP_GRACE_MS = 20000;
+
 constexpr uint32_t BOOT_PAIR_HOLD_MS  = 3000;   // Taster beim Booten: Kopplungsmodus
 constexpr uint32_t BOOT_RESET_HOLD_MS = 10000;  // Taster beim Booten: Factory-Reset
 

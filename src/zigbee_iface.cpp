@@ -59,9 +59,9 @@ void zbTask(void *) {
   Zigbee.setTimeout(15000);
   if (!Zigbee.begin(ZIGBEE_END_DEVICE, eraseNvs)) {
     // Kein Netz in Reichweite / noch nicht angelernt – der Stack versucht weiter zu joinen.
-    log_w("Zigbee noch nicht verbunden, Stack versucht weiter");
+    log_w("Zigbee-Start hat Timeout, Stack versucht weiter");
   } else {
-    log_i("Zigbee verbunden");
+    log_i("Zigbee-Stack läuft, Join über Network Steering (Permit Join in Z2M öffnen)");
   }
   vTaskDelete(nullptr);
 }

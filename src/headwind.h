@@ -28,7 +28,9 @@ struct HwStatus {
 };
 
 namespace headwind {
-void begin(bool forcePairing);
+// radioReady: liefert true, sobald BLE funken darf (z. B. Zigbee gejoint). Wird beim Start
+// höchstens ZB_STARTUP_GRACE_MS lang abgewartet.
+void begin(bool forcePairing, bool (*radioReady)() = nullptr);
 HwStatus status();                   // Snapshot, thread-safe
 HwDeviceInfo deviceInfo();           // thread-safe Kopie
 String address();

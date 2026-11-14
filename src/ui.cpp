@@ -21,6 +21,7 @@ uint32_t lastHash = 0;
 uint32_t lastDraw = 0;
 uint32_t lastActivity = 0;
 bool asleep = false;
+bool present = false;   // Display am I2C gefunden
 uint8_t ledScale = 77;  // 0..255
 
 uint32_t fnv(uint32_t h, const void *p, size_t n) {
@@ -143,13 +144,27 @@ namespace ui {
 void begin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(400000);
+  lastActivity = millis();
+  for (uint8_t addr : {0x3C, 0x3D}) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      present = true;
+      oled.setI2CAddress(addr << 1);
+      log_i("Display an 0x%02X", addr);
+      break;
+    }
+  }
+  if (!present) {
+    log_w("Kein Display an I2C 0x3C/0x3D – laufe headless");
+    return;
+  }
   oled.setBusClock(400000);
   oled.begin();
   oled.enableUTF8Print();
-  lastActivity = millis();
 }
 
 void splash(const char *line1, const char *line2) {
+  if (!present) return;
   oled.clearBuffer();
   oled.setFont(u8g2_font_helvB12_tf);
   oled.drawStr((W - oled.getStrWidth("HEADWIND")) / 2, H / 2 - 18, "HEADWIND");
@@ -162,6 +177,7 @@ void splash(const char *line1, const char *line2) {
 }
 
 void bootHold(uint32_t heldMs) {
+  if (!present) return;
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x12_tf);
   const char *what = heldMs >= BOOT_RESET_HOLD_MS ? "FACTORY RESET"
@@ -177,7 +193,7 @@ void bootHold(uint32_t heldMs) {
 }
 
 void render(const UiModel &m) {
-  if (asleep) return;
+  if (!present || asleep) return;
   uint32_t h = hashModel(m);
   // Uptime-Zeile einmal pro Minute aktualisieren
   uint32_t minute = millis() / 60000;
@@ -193,7 +209,9 @@ void render(const UiModel &m) {
   oled.sendBuffer();
 }
 
-void setBrightness(uint8_t percent) { oled.setContrast((uint16_t)percent * 255 / 100); }
+void setBrightness(uint8_t percent) {
+  if (present) oled.setContrast((uint16_t)percent * 255 / 100);
+}
 
 void setLedBrightness(uint8_t percent) { ledScale = (uint16_t)percent * 255 / 100; }
 
@@ -201,7 +219,7 @@ void wake() {
   lastActivity = millis();
   if (asleep) {
     asleep = false;
-    oled.setPowerSave(0);
+    if (present) oled.setPowerSave(0);
     lastHash = 0;
   }
 }
@@ -209,7 +227,7 @@ void wake() {
 void tick(uint16_t timeoutS) {
   if (!asleep && timeoutS > 0 && millis() - lastActivity > (uint32_t)timeoutS * 1000) {
     asleep = true;
-    oled.setPowerSave(1);
+    if (present) oled.setPowerSave(1);
   }
 }
 

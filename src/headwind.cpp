@@ -26,6 +26,7 @@ BLERemoteCharacteristic *chrInit = nullptr;
 volatile bool linkLost = false;
 volatile bool gotNotify = false;
 volatile bool pairRequested = false;
+bool (*radioReadyFn)() = nullptr;
 
 const BLEUUID UUID_SVC_DEVINFO((uint16_t)0x180A);
 
@@ -132,10 +133,13 @@ bool doConnect() {
   unlock();
 
   BLEAddress addr(s.hwMac, s.hwAddrType);
+  uint32_t tc = millis();
+  log_i("Connect zu %s (type %u)...", s.hwMac.c_str(), s.hwAddrType);
   if (!client->connect(addr, s.hwAddrType, BLE_CONNECT_TIMEOUT_MS)) {
-    log_w("Connect zu %s fehlgeschlagen", s.hwMac.c_str());
+    log_w("Connect zu %s fehlgeschlagen nach %lu ms", s.hwMac.c_str(), millis() - tc);
     return false;
   }
+  log_i("BLE verbunden nach %lu ms, MTU %u", millis() - tc, client->getMTU());
   setState(HwState::Initializing);
 
   BLERemoteService *svcCtl = client->getService(HW_UUID_SVC_CONTROL);
@@ -180,7 +184,7 @@ bool doConnect() {
   log_i("Headwind %s SN %s HW %s FW %s", di.manufacturer.c_str(), di.serial.c_str(), di.hwRev.c_str(), di.fwRev.c_str());
 
   // 150 ms Intervall – lässt dem 802.15.4-Radio reichlich Zeitschlitze
-  client->updateConnParams(120, 120, 0, 60);
+  client->updateConnParams(BLE_CONN_INTERVAL, BLE_CONN_INTERVAL, BLE_CONN_LATENCY, BLE_SUPERVISION_TO);
 
   if (linkLost) return false;
   setState(HwState::Connected);
@@ -211,6 +215,12 @@ void bleTask(void *) {
   uint32_t backoff = RECONNECT_BACKOFF_MIN_MS;
   uint32_t lastRssi = 0;
   Cmd c;
+
+  if (radioReadyFn) {
+    uint32_t t0 = millis();
+    while (!radioReadyFn() && millis() - t0 < ZB_STARTUP_GRACE_MS) vTaskDelay(pdMS_TO_TICKS(200));
+    log_i("BLE startet nach %lu ms (Zigbee %s)", millis() - t0, radioReadyFn() ? "im Netz" : "nicht im Netz");
+  }
 
   for (;;) {
     Settings &s = settings::get();
@@ -278,7 +288,8 @@ void bleTask(void *) {
 
 namespace headwind {
 
-void begin(bool forcePairing) {
+void begin(bool forcePairing, bool (*radioReady)()) {
+  radioReadyFn = radioReady;
   mtx = xSemaphoreCreateMutex();
   cmdQueue = xQueueCreate(16, sizeof(Cmd));
   pairRequested = forcePairing;

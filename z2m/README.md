@@ -4,6 +4,16 @@
 2. Z2M neu starten, „Permit join“ an, Remote einschalten → joint als `DIY HeadwindRemote`.
 3. Falls das Interview vor dem Converter lief: in Z2M beim Gerät **Reconfigure** drücken.
 
+## Gerätebild in Z2M
+
+Der Converter kann kein Bild mitliefern. Z2M nimmt aber ein Icon pro Gerät:
+
+1. `headwind_remote.png` nach `<z2m-data>/device_icons/` kopieren.
+2. In Z2M beim Gerät unter **Einstellungen → Icon** `device_icons/headwind_remote.png` eintragen
+   (oder in `configuration.yaml` unter `devices: '0x…': icon: device_icons/headwind_remote.png`).
+
+Ein eigenes Foto geht genauso.
+
 Getestet gegen `zigbee-herdsman-converters` 26.129 (Definition + fz/tz mit Mocks), noch nicht gegen ein echtes Gerät.
 
 ## Entities in HA
