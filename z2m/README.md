@@ -8,7 +8,7 @@
 
 Der Converter kann kein Bild mitliefern. Z2M nimmt aber ein Icon pro Gerät:
 
-1. `headwind_remote.png` nach `<z2m-data>/device_icons/` kopieren.
+1. `headwind_remote.png` (Render der Remote) oder ein eigenes Bild, z. B. vom Headwind, nach `<z2m-data>/device_icons/` kopieren. Fremde Produktbilder nicht ins Repo committen (`z2m/headwind_kickr.png` ist gitignored).
 2. In Z2M beim Gerät unter **Einstellungen → Icon** `device_icons/headwind_remote.png` eintragen
    (oder in `configuration.yaml` unter `devices: '0x…': icon: device_icons/headwind_remote.png`).
 

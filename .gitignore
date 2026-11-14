@@ -15,3 +15,6 @@ reference/
 
 # Lokale Overrides
 platformio_override.ini
+
+# Wahoo-Produktbild – nur lokal als Z2M-Icon, nicht ins Repo
+z2m/headwind_kickr.png
