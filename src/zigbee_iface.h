@@ -12,11 +12,13 @@ enum class ZbEvt : uint8_t {
   LedBrightness,
   DispTimeout,
   Repair,         // value 1
+  AuxState,       // aux = Index, value 0/1 – Status des Zusatzlüfters aus HA
 };
 
 struct ZbEvent {
   ZbEvt type;
   float value;
+  uint8_t aux = 0;
 };
 
 namespace zb {
@@ -32,4 +34,6 @@ void reportMode(HeadwindMode mode);
 void reportRssi(int8_t rssi);
 void reportRepair(bool active);
 void reportConfig(uint8_t encAccel, uint8_t dispBright, uint8_t ledBright, uint16_t dispTimeout);
+// Tastenaktion senden (jede Aktion wird als eigener Report verschickt, auch bei gleichem Wert)
+bool reportAuxAction(uint8_t idx, AuxAction action);
 }  // namespace zb

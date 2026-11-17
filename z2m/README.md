@@ -30,6 +30,10 @@ Getestet gegen `zigbee-herdsman-converters` 26.129 (Definition + fz/tz mit Mocks
 | `led_brightness` | Number % (Konfig) | 8 | genAnalogOutput |
 | `display_timeout` | Number s (Konfig) | 9 | genAnalogOutput |
 | `repair` | Switch (Konfig) | 10 | genOnOff |
+| `action` | Event: `aux1_single/double/hold/sync`, `aux2_…` | 11, 12 | genMultistateInput (nur gebunden, kein Reporting) |
+| `aux1_state`, `aux2_state` | Switch: Lüfterstatus, setzt der Blueprint | 13, 14 | genOnOff |
+
+Die Zusatztasten schaltest du über den Blueprint in [`ha/`](../ha/README.md).
 
 Endpoint-Nummern müssen zu `include/config.h` passen.
 

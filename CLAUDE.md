@@ -25,6 +25,18 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - Z2M-Converter mit eigenen fz/tz statt `modernExtend`, weil `endpointNames` Property-Suffixe erzeugt (`speed_speed`).
 - Gehäuse: vorerst **Tisch-Pultform** (Montageort offen), Deckplatte face-down drucken.
 
+## Hardware-Test 2026-11-14
+- C6FH4 rev v0.2 bestätigt, Headwind „HEADWIND CCBB“ FW 2.0.57, Zigbee gejoint.
+- BLE-Supervision-Timeout 600 ms → 4 s (riss sonst nach jedem Conn-Param-Update ab), BLE wartet beim Start auf Zigbee-Join.
+- `Zigbee.connected()` wird nach Abriss nicht zurückgesetzt → Gate ist nur best effort.
+
+## Zusatztasten (2026-11-17)
+- 2 Taster (GPIO21/22, LED GPIO2/3), Labels „SITZ“/„BEINE“ in `config.h`.
+- Remote schaltet nichts selbst: Multistate-Report EP 11/12 (`aux*_single/double/hold/sync`) → HA-Blueprint (`ha/blueprints/`) toggelt Ziel-Entity und schreibt Zustand auf On/Off EP 13/14 zurück.
+- EP 11/12 im Converter **nur binden, kein configureReporting** (periodische Reports wären Phantom-Tastendrücke). Converter filtert doppelte ZCL-Sequenznummern.
+- Optimistische Anzeige, 3 s Timeout ohne HA-Bestätigung. Nach (Re-)Join `sync` → Blueprint liefert Status.
+- Gehäuse dafür auf 78 mm Breite / 26 mm Fronthöhe vergrößert; SCAD prüft Bauraum per `assert`.
+
 ## 1. Ziel
 
 Nachbau von **https://gitlab.com/cyc1ingsir/headwind-ble-remote** (GPL-3.0): eine physische Fernbedienung (Drehgeber + OLED) für den **Wahoo KICKR Headwind** Lüfter, die per BLE mit dem Lüfter spricht.
@@ -150,6 +162,8 @@ Nur Standard-ZCL-Cluster. Pro Analog-Wert ein eigener Endpoint. Basic-Cluster: `
 | LED-Helligkeit | Analog Output | R/W | Konfig, NVS |
 | Display-Timeout (s) | Analog Output | R/W | Konfig, NVS (0 = aus) |
 | Neu koppeln | On/Off (eigener EP) | W | startet Kopplungsscan, setzt sich danach zurück |
+| Zusatztasten-Aktionen | Multistate Input (EP 11/12) | R (Report pro Druck) | `aux1_single/double/hold/sync`, `aux2_…` |
+| Status Zusatzlüfter | On/Off (EP 13/14) | W (von HA) | Anzeige auf Display + Tasten-LED |
 
 Am Drehgeber geänderte Werte per Attribut-Reporting nach Z2M zurückmelden. Speed-Reporting entprellen (~300 ms Ruhe am Encoder).
 

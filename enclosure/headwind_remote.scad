@@ -13,9 +13,9 @@ part = "assembly";
 $fn = 64;
 
 // ---------------- Gehäuse ----------------
-W        = 66;     // Breite (x)
+W        = 78;     // Breite (x) – Platz für Zusatztaster links/rechts vom Knopf
 D        = 85;     // Tiefe (y, Front = 0)
-H_FRONT  = 22;     // Höhe Vorderkante
+H_FRONT  = 26;     // Höhe Vorderkante
 ANGLE    = 15;     // Neigung der Deckplatte
 WALL     = 2.4;
 FLOOR    = 2.4;
@@ -64,8 +64,22 @@ ENC_SHAFT_L= 15.0;   // ab Gewindeschulter
 L_LID   = D / cos(ANGLE);
 ENC_Y   = 20;   // weit vorne, damit der Knopf das Display nicht verdeckt
 DISP_Y  = L_LID - WALL - 2 - OLED_PCB[1];   // vordere PCB-Kante
-LED_POS = [21, ENC_Y];                       // kleines Lichtfenster für die RGB-LED
+LED_POS = [27, L_LID - 14];                  // kleines Lichtfenster für die RGB-LED (hinten rechts)
 LED_D   = 3.0;
+
+// ---------------- Zusatztaster (12 mm, z. B. Metall mit LED-Ring) ----------------
+BTN_X      = 25;     // Abstand Mitte Knopf -> Mitte Taster
+BTN_Y      = ENC_Y;
+BTN_HOLE   = 12.2;
+BTN_NUT_D  = 16;     // Mutter unter der Deckplatte (Freiraum)
+BTN_BODY_D = 12;
+BTN_BODY_L = 25;     // Einbautiefe inkl. Lötfahnen unter der Deckplatte
+BTN_BEZEL_D= 14;
+// Prüfen, ob der Taster unter der Deckplatte Platz hat (senkrecht gemessen)
+_btn_room = H_FRONT + BTN_Y * sin(ANGLE) - FLOOR - LID_T;
+echo(str("Zusatztaster: Bauraum ", _btn_room, " mm, benötigt ", BTN_BODY_L, " mm"));
+assert(_btn_room > BTN_BODY_L + 1, "Zusatztaster passen nicht unter die Deckplatte – H_FRONT erhöhen");
+assert(BTN_X + BTN_NUT_D/2 < W/2 - WALL - FIT - 1.6, "Taster-Mutter kollidiert mit dem Zentrierrand – W erhöhen");
 
 // ---------------- Knopf ----------------
 KNOB_D = 30;
@@ -191,6 +205,8 @@ module lid() {
             translate([0, ENC_Y, -5]) cylinder(d = ENC_HOLE, h = 10);
             // LED-Lichtfenster
             translate([LED_POS[0], LED_POS[1], -5]) cylinder(d = LED_D, h = 10);
+            // Zusatztaster
+            for (sx = [-1, 1]) translate([sx * BTN_X, BTN_Y, -5]) cylinder(d = BTN_HOLE, h = 10);
             // Schrauben mit Senkung
             bossPositions() {
                 translate([0, 0, -5]) cylinder(d = SCREW_CLR, h = 10);
@@ -273,6 +289,18 @@ module knobPlaced(dz = 0) {
     lidFrame() translate([0, ENC_Y, ENC_SHAFT_L - KNOB_HOLE + dz]) color("#333") knob();
 }
 
+module auxBtnDummy() {
+    lidFrame() for (sx = [-1, 1]) translate([sx * BTN_X, BTN_Y, 0]) {
+        color("silver") translate([0, 0, -BTN_BODY_L]) cylinder(d = BTN_BODY_D, h = BTN_BODY_L);
+        color("silver") translate([0, 0, -4]) cylinder(d = BTN_NUT_D - 1, h = 2, $fn = 6);
+        color("silver") translate([0, 0, LID_T]) cylinder(d = BTN_BEZEL_D, h = 1.6);
+        color("#d9d9d9") translate([0, 0, LID_T + 1.6]) cylinder(d = 9, h = 1.2);
+        color(sx < 0 ? "#3fa9ff" : "#3fa9ff") translate([0, 0, LID_T + 1.6]) difference() {
+            cylinder(d = 11, h = 1.0); translate([0, 0, -0.1]) cylinder(d = 9.6, h = 1.2);
+        }
+    }
+}
+
 PETG = "#e8e8ea";
 PETG_ACCENT = "#ff6a13";
 
@@ -283,6 +311,7 @@ module assembly(explode = 0) {
         color(PETG_ACCENT) lid();
         oledDummy();
         encDummy();
+        auxBtnDummy();
         knobPlaced(explode * 0.6);
     }
 }

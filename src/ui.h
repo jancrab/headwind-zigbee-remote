@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <Arduino.h>
+#include "aux_buttons.h"
 #include "headwind.h"
 
 struct UiModel {
@@ -11,6 +12,7 @@ struct UiModel {
   bool infoPage = false;
   HwDeviceInfo info;
   String hwAddr;
+  AuxView aux[AUX_COUNT];
 };
 
 namespace ui {

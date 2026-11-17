@@ -22,6 +22,14 @@ constexpr uint8_t PIN_ENC_SW  = 20;
 
 constexpr uint8_t PIN_LED_RGB = 8;   // onboard WS2812 (Strapping-Pin, nur Ausgang)
 
+// Zusatztasten für weitere Lüfter (Taster gegen GND, interne Pull-ups)
+// LEDs (z. B. LED-Ring im Taster, 3-V-Version + 68 Ohm) optional: -1 = keine LED
+constexpr uint8_t AUX_COUNT = 2;
+constexpr uint8_t PIN_AUX_BTN[AUX_COUNT] = {21, 22};
+constexpr int8_t  PIN_AUX_LED[AUX_COUNT] = {2, 3};
+// Anzeige-Namen auf dem Display (max. 6 Zeichen). Was geschaltet wird, legt HA fest.
+constexpr const char *AUX_LABEL[AUX_COUNT] = {"SITZ", "BEINE"};
+
 // KY-040: Flanken pro Rastung (EC11 meist 4)
 constexpr uint8_t ENC_STEPS_PER_DETENT = 4;
 
@@ -67,6 +75,10 @@ constexpr uint16_t BLE_SUPERVISION_TO  = 400;
 // BLE-Connect/Scan erst starten, wenn Zigbee im Netz ist (Initiating + Rejoin blockieren sich)
 constexpr uint32_t ZB_STARTUP_GRACE_MS = 20000;
 
+constexpr uint32_t AUX_HOLD_MS            = 800;   // langer Druck Zusatztaste
+constexpr uint32_t AUX_CLICK_MS           = 250;   // Doppelklick-Fenster = Verzögerung des Kurzdrucks
+constexpr uint32_t AUX_PENDING_TIMEOUT_MS = 3000;  // ohne HA-Bestätigung zurück auf alten Zustand
+
 constexpr uint32_t BOOT_PAIR_HOLD_MS  = 3000;   // Taster beim Booten: Kopplungsmodus
 constexpr uint32_t BOOT_RESET_HOLD_MS = 10000;  // Taster beim Booten: Factory-Reset
 
@@ -87,3 +99,8 @@ constexpr uint8_t EP_DISP_BRIGHT = 7;  // Analog Output (Konfig)
 constexpr uint8_t EP_LED_BRIGHT = 8;   // Analog Output (Konfig)
 constexpr uint8_t EP_DISP_TIMEOUT = 9; // Analog Output (Konfig)
 constexpr uint8_t EP_REPAIR     = 10;  // On/Off (Neu koppeln)
+constexpr uint8_t EP_AUX_BTN[AUX_COUNT]   = {11, 12};  // Multistate Input: Tastenaktionen
+constexpr uint8_t EP_AUX_STATE[AUX_COUNT] = {13, 14};  // On/Off: Lüfterstatus, von HA gesetzt
+
+// Werte des Multistate-Inputs der Zusatztasten (müssen zum Z2M-Converter passen)
+enum class AuxAction : uint8_t { None = 0, Single = 1, Double = 2, Hold = 3, Sync = 4 };

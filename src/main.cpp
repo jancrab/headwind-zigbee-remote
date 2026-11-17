@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <OneButton.h>
 
+#include "aux_buttons.h"
 #include "config.h"
 #include "encoder.h"
 #include "headwind.h"
@@ -78,6 +79,14 @@ void onLongPress() {
   if (fanIsOn(headwind::status())) fanOff(); else fanOn();
 }
 
+// ---- Zusatztasten -> HA ------------------------------------------------------
+void onAuxAction(uint8_t idx, AuxAction a) {
+  ui::wake();
+  model.infoPage = false;
+  log_i("Zusatztaste %u: Aktion %u", idx + 1, (unsigned)a);
+  zb::reportAuxAction(idx, a);
+}
+
 // ---- Boot-Taster: Kopplung / Factory-Reset ---------------------------------
 enum class BootAction { None, Pair, Reset };
 
@@ -120,6 +129,7 @@ void handleZigbee() {
       case ZbEvt::LedBrightness:
         s.ledBrightness = min<uint32_t>(v, 100);
         ui::setLedBrightness(s.ledBrightness);
+        aux::setLedBrightness(s.ledBrightness);
         markDirty();
         break;
       case ZbEvt::DispTimeout: s.dispTimeout = min<uint32_t>(v, 3600); markDirty(); break;
@@ -127,6 +137,7 @@ void handleZigbee() {
         repairActive = true;
         headwind::startPairing();
         break;
+      case ZbEvt::AuxState: aux::confirm(e.aux, v != 0); break;
     }
   }
 }
@@ -140,6 +151,8 @@ void reportAll(const HwStatus &h) {
   zb::reportSpeed(target);
   zb::reportRepair(repairActive);
   lastReportedSpeed = target;
+  // HA um den aktuellen Status der Zusatzlüfter bitten (Blueprint antwortet auf "sync")
+  for (uint8_t i = 0; i < AUX_COUNT; i++) zb::reportAuxAction(i, AuxAction::Sync);
   if (h.state == HwState::Connected) zb::reportRssi(h.rssi);
 }
 
@@ -223,6 +236,8 @@ void setup() {
   button.setPressMs(1500);
   button.attachClick(onClick);
   button.attachLongPressStart(onLongPress);
+  aux::begin(onAuxAction);
+  aux::setLedBrightness(settings::get().ledBrightness);
 
   target = settings::get().lastSpeed;  // nur Anzeige bis zum ersten Status
   zb::begin(eraseZigbee);
@@ -235,6 +250,7 @@ void loop() {
   Settings &s = settings::get();
 
   button.tick();
+  aux::tick();
 
   int32_t steps = encoder::takeSteps(s.encAccel);
   if (steps) {
@@ -276,6 +292,7 @@ void loop() {
 
   model.target = target;
   model.zigbeeConnected = zbc;
+  for (uint8_t i = 0; i < AUX_COUNT; i++) model.aux[i] = aux::view(i);
   ui::tick(s.dispTimeout);
   ui::render(model);
   ui::led(model);

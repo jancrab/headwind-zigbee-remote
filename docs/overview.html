@@ -115,14 +115,15 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
 
   <header class="hero">
     <div class="hero-text">
-      <span class="eyebrow">ESP32-C6 · BLE + Zigbee 3.0 · PETG</span>
+      <span class="eyebrow">ESP32-C6 · BLE + Zigbee 3.0 · PETG · 2 Zusatztasten</span>
       <h1>Headwind Zigbee Remote</h1>
-      <p>Drehgeber-Fernbedienung für den Wahoo KICKR Headwind. Spricht per BLE mit dem Lüfter und hängt gleichzeitig als Zigbee End Device in Zigbee2MQTT. Abgeleitet von <a href="https://gitlab.com/cyc1ingsir/headwind-ble-remote">headwind-ble-remote</a> (GPL-3.0).</p>
+      <p>Drehgeber-Fernbedienung für den Wahoo KICKR Headwind. Spricht per BLE mit dem Lüfter und hängt gleichzeitig als Zigbee End Device in Zigbee2MQTT. Zwei Zusatztasten schalten über Home Assistant Sitz- und Beinlüfter, deren Zustand auf Display und Tasten-LED erscheint. Abgeleitet von <a href="https://gitlab.com/cyc1ingsir/headwind-ble-remote">headwind-ble-remote</a> (GPL-3.0).</p>
       <div class="chips">
         <span class="chip">FW 0.0.1</span>
         <span class="chip">Flash 60 % von 1,8 MB</span>
-        <span class="chip">10 Zigbee-Endpoints</span>
-        <span class="chip warn">Hardware-Test steht aus</span>
+        <span class="chip">14 Zigbee-Endpoints</span>
+        <span class="chip">Headwind FW 2.0.57 getestet</span>
+        <span class="chip warn">Zusatztasten noch nicht auf Hardware</span>
       </div>
     </div>
     <img src="img/render_assembly.png" alt="3D-Render des Gehäuses: hellgrauer Pultkörper, orange Deckplatte mit 1,5-Zoll-OLED-Fenster und schwarzem Drehknopf vorne" width="1600" height="1200">
@@ -144,6 +145,10 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <rect class="box-hw" x="10" y="40" width="150" height="62" rx="8"/>
         <text class="t-b" x="24" y="66">KY-040</text>
         <text class="t-s" x="24" y="86">GPIO18/19 · SW 20</text>
+        <rect class="box-hw" x="10" y="118" width="150" height="62" rx="8"/>
+        <text class="t-b" x="24" y="144">2× Taster</text>
+        <text class="t-s" x="24" y="164">GPIO21/22 · LED 2/3</text>
+        <path class="ln" d="M160 140 H218" marker-end="url(#a)"/>
         <rect class="box-hw" x="10" y="200" width="150" height="62" rx="8"/>
         <text class="t-b" x="24" y="226">OLED 1,5″</text>
         <text class="t-s" x="24" y="246">SH1107 · I2C 6/7</text>
@@ -157,9 +162,9 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <text class="t-s" x="218" y="62">ein 2,4-GHz-Radio, SW-Coexistence</text>
 
         <rect class="box" x="218" y="80" width="180" height="70" rx="8"/>
-        <text class="t-b" x="232" y="104">encoder.cpp</text>
-        <text class="t-s" x="232" y="122">ISR-Quadratur</text>
-        <text class="t-s" x="232" y="138">+ Beschleunigung</text>
+        <text class="t-b" x="232" y="104">encoder · aux_buttons</text>
+        <text class="t-s" x="232" y="122">ISR-Quadratur + Beschl.</text>
+        <text class="t-s" x="232" y="138">Tasten, LED-Ringe, Timeout</text>
 
         <rect class="box" x="218" y="196" width="180" height="70" rx="8"/>
         <text class="t-b" x="232" y="220">ui.cpp</text>
@@ -185,7 +190,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <rect class="box-zb" x="430" y="320" width="180" height="78" rx="8"/>
         <text class="t-b" x="444" y="344">zigbee_iface.cpp</text>
         <text class="t-s" x="444" y="362">End Device, rx_on_idle</text>
-        <text class="t-s" x="444" y="378">10 Endpoints, Event-Queue</text>
+        <text class="t-s" x="444" y="378">14 Endpoints, Event-Queue</text>
         <text class="t-s" x="444" y="392">ZBOSS / esp-zigbee</text>
 
         <!-- intern -->
@@ -218,7 +223,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <text class="t-s" x="756" y="358">external_converters/*.mjs</text>
         <rect class="box" x="740" y="400" width="225" height="54" rx="10"/>
         <text class="t-b" x="756" y="424">Home Assistant</text>
-        <text class="t-s" x="756" y="442">MQTT Discovery</text>
+        <text class="t-s" x="756" y="442">Blueprint: Sitz-/Beinlüfter</text>
 
         <path class="ln-zb" d="M610 359 H680 V259 H740" marker-end="url(#az)" marker-start="url(#az)"/>
         <text class="t-zb" x="622" y="350">802.15.4</text>
@@ -227,12 +232,23 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
       </svg>
     </div>
     <p class="caption">Durchgezogene Pfeile: Datenfluss zwischen Modulen. Gestrichelt: Konfigurationsänderungen landen nach 5 s Ruhe im NVS.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Schritt</th><th>Zusatztaste → Lüfter</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1</td><td>Kurz drücken: Chip und LED blinken, die Remote meldet <code>aux1_single</code> an Z2M</td></tr>
+          <tr><td class="mono">2</td><td>Der Blueprint schaltet den gewählten Lüfter um (Steckdose, Fan, Licht, input_boolean)</td></tr>
+          <tr><td class="mono">3</td><td>Der Lüfter meldet seinen neuen Zustand, der Blueprint schreibt <code>aux1_state</code> zurück</td></tr>
+          <tr><td class="mono">4</td><td>Die Remote zeigt den bestätigten Zustand. Ohne Antwort in 3 s springt die Anzeige zurück</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section>
     <span class="eyebrow">Display 128 × 128</span>
     <h2>Zwei Seiten</h2>
-    <p>Klick wechselt zwischen Hauptansicht und Geräteinfo. Langer Druck schaltet den Lüfter an oder aus. Die erste Drehung nach dem Display-Timeout weckt nur.</p>
+    <p>Klick wechselt zwischen Hauptansicht und Geräteinfo. Langer Druck schaltet den Headwind an oder aus. Unten zeigen zwei Chips die Lüfter der Zusatztasten: gefüllt = an, Rahmen = aus, „?“ = noch kein Status aus HA, blinkend = gedrückt und wartet auf HA.</p>
     <div class="screens">
       <div class="screen">
         <div class="oled">
@@ -247,7 +263,10 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
             <text class="px-t" x="128" y="88" font-size="9" text-anchor="end">MANUELL</text>
             <rect x="0.5" y="96.5" width="127" height="11" fill="none" stroke="currentColor" class="px" style="fill:none;stroke:var(--pixel)"/>
             <rect class="px" x="2" y="98" width="52" height="8"/>
-            <text class="px-t" x="0" y="124" font-size="8.5">up 1h12m  dc 0</text>
+            <rect class="px" x="0" y="112" width="62" height="16" rx="3"/>
+            <text class="px-inv" x="31" y="123.5" font-size="8.5" text-anchor="middle">SITZ AN</text>
+            <rect x="66.5" y="112.5" width="61" height="15" rx="3" style="fill:none;stroke:var(--pixel)"/>
+            <text class="px-t" x="97" y="123.5" font-size="8.5" text-anchor="middle">BEINE AUS</text>
           </svg>
         </div>
         <span class="caption">Hauptansicht</span>
@@ -268,6 +287,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
               <text x="0" y="86">RSSI -61 dBm</text>
               <text x="0" y="98">DC  0</text>
               <text x="0" y="110">FW  remote 0.0.1</text>
+              <text x="0" y="122">up  1h12m</text>
             </g>
           </svg>
         </div>
@@ -279,7 +299,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
   <section>
     <span class="eyebrow">Gehäuse · OpenSCAD</span>
     <h2>Pultgehäuse aus PETG</h2>
-    <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 66 × 85 mm, Höhe vorne 22 mm, hinten 45 mm.</p>
+    <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 78 × 85 mm, Höhe vorne 26 mm, hinten 49 mm. Links und rechts vom Knopf sitzen die beiden 12-mm-Taster; das SCAD prüft beim Rendern, ob sie unter die Deckplatte passen.</p>
     <div class="gallery">
       <figure>
         <img src="img/render_exploded.png" alt="Explosionsansicht: Body mit ESP32-Wiege, darüber Deckplatte mit Display und Encoder" width="1600" height="1200" loading="lazy">
@@ -311,6 +331,8 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
           <tbody>
             <tr><td>M3 × 10 Senkkopf, selbstschneidend</td><td class="mono">4</td></tr>
             <tr><td>M2 × 5 (OLED, optional)</td><td class="mono">4</td></tr>
+            <tr><td>Taster 12 mm, Schließer, LED-Ring 3 V</td><td class="mono">2</td></tr>
+            <tr><td>Widerstand 68 Ω (LED-Ringe)</td><td class="mono">2</td></tr>
             <tr><td>Gummifüße Ø 10 mm</td><td class="mono">4</td></tr>
             <tr><td>Dupont-Kabel F/F</td><td class="mono">~10</td></tr>
           </tbody>
@@ -332,6 +354,9 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
           <tr><td>KY-040</td><td>CLK / DT</td><td class="mono">GPIO18 / GPIO19</td><td>interne Pull-ups</td></tr>
           <tr><td>KY-040</td><td>SW</td><td class="mono">GPIO20</td><td>beim Booten halten: 3 s Kopplung, 10 s Reset</td></tr>
           <tr><td>KY-040</td><td>+ / GND</td><td class="mono">3V3 / GND</td><td>nicht an 5 V</td></tr>
+          <tr><td>Taste 1 „SITZ“</td><td>Kontakt</td><td class="mono">GPIO21 / GND</td><td>interner Pull-up, kein Widerstand nötig</td></tr>
+          <tr><td>Taste 2 „BEINE“</td><td>Kontakt</td><td class="mono">GPIO22 / GND</td><td>interner Pull-up</td></tr>
+          <tr><td>LED-Ring 1 / 2</td><td>+ / −</td><td class="mono">GPIO2 / GPIO3, GND</td><td>3-V-Version, 68 Ω in Reihe; 12-V-Versionen leuchten an 3,3 V nicht</td></tr>
           <tr><td>WS2812</td><td>DIN</td><td class="mono">GPIO8</td><td>onboard, Strapping-Pin</td></tr>
         </tbody>
       </table>
@@ -352,6 +377,8 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
           <tr><td class="mono">5</td><td><code>ble_rssi</code></td><td>Diagnose, dBm</td><td class="mono">genAnalogInput</td></tr>
           <tr><td class="mono">6–9</td><td><code>encoder_acceleration</code>, <code>display_brightness</code>, <code>led_brightness</code>, <code>display_timeout</code></td><td>Konfiguration, im NVS</td><td class="mono">genAnalogOutput</td></tr>
           <tr><td class="mono">10</td><td><code>repair</code></td><td>Konfiguration, schaltet sich selbst aus</td><td class="mono">genOnOff</td></tr>
+          <tr><td class="mono">11, 12</td><td><code>action</code></td><td>Event: <code>aux1_single</code>, <code>_double</code>, <code>_hold</code>, <code>_sync</code></td><td class="mono">genMultistateInput</td></tr>
+          <tr><td class="mono">13, 14</td><td><code>aux1_state</code>, <code>aux2_state</code></td><td>Switch, setzt der Blueprint</td><td class="mono">genOnOff</td></tr>
         </tbody>
       </table>
     </div>
@@ -362,13 +389,15 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <h2>Was getestet ist</h2>
     <div class="cols">
       <ul class="plain">
-        <li>Firmware baut für SH1107 und SH1106, BLE + Zigbee ED linken zusammen</li>
-        <li>Z2M-Converter lädt in zigbee-herdsman-converters 26.129, fz/tz mit Mocks geprüft</li>
-        <li>STLs sind manifold, Renders aus derselben Datei</li>
+        <li>Auf dem C6 geflasht: Zigbee gejoint, Headwind gekoppelt, Init + Notify laufen</li>
+        <li>BLE-Abrisse durch zu kurzen Supervision-Timeout gefunden und behoben</li>
+        <li>Converter inkl. Tastenaktionen mit Mocks geprüft, Blueprint-Templates geparst</li>
+        <li>STLs manifold, Bauraum der Taster per assert geprüft</li>
       </ul>
       <ul class="plain">
-        <li>Noch nicht auf Hardware geflasht</li>
-        <li>Koexistenz-Spike (30 min BLE + Zigbee) steht aus</li>
+        <li>Zusatztasten-Firmware gebaut, aber noch nicht geflasht</li>
+        <li>Ende-zu-Ende in HA (Taste → Lüfter → Anzeige) nicht getestet</li>
+        <li>Koexistenz-Dauertest (30 min) steht aus</li>
         <li>Gehäusemaße nicht gegen echte Module gemessen</li>
       </ul>
     </div>

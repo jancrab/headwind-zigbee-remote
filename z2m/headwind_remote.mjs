@@ -19,14 +19,29 @@ const EP = {
     led_brightness: 8,
     display_timeout: 9,
     repair: 10,
+    aux1_button: 11,
+    aux2_button: 12,
+    aux1_state: 13,
+    aux2_state: 14,
 };
 const EP_TO_KEY = Object.fromEntries(Object.entries(EP).map(([k, v]) => [v, k]));
 
 const MODES = ["unknown", "off", "heartrate", "speed", "manual"];
 
+// Zusatztasten: Multistate-Werte aus der Firmware (AuxAction in include/config.h)
+const AUX_ACTIONS = [null, "single", "double", "hold", "sync"];
+const AUX_BUTTON_EPS = {[EP.aux1_button]: "aux1", [EP.aux2_button]: "aux2"};
+const ACTIONS = ["aux1", "aux2"].flatMap((a) => AUX_ACTIONS.filter(Boolean).map((x) => `${a}_${x}`));
+// Doppelte Zustellung nicht zweimal als Action melden: gleiche ZCL-Sequenznummer ODER
+// gleiche Aktion vom selben Endpoint innerhalb von 300 ms (Stack-Auto-Report + expliziter Report).
+// Zwei echte Drücke so schnell hintereinander wertet die Firmware ohnehin als Doppelklick.
+const lastSeq = new Map();
+const lastAction = new Map();
+const DEDUPE_MS = 300;
+
 // Welche Keys liegen auf welchem Cluster
 const ANALOG_OUT_KEYS = ["speed", "encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"];
-const ONOFF_KEYS = ["fan", "repair"];
+const ONOFF_KEYS = ["fan", "repair", "aux1_state", "aux2_state"];
 
 const fzLocal = {
     analog_output: {
@@ -60,6 +75,24 @@ const fzLocal = {
         convert: (model, msg) => {
             if (msg.endpoint.ID !== EP.mode || msg.data.presentValue === undefined) return;
             return {headwind_mode: MODES[msg.data.presentValue] ?? "unknown"};
+        },
+    },
+    aux_action: {
+        cluster: "genMultistateInput",
+        type: ["attributeReport"],  // nur echte Tastendrücke, keine Lese-Antworten
+        convert: (model, msg) => {
+            const aux = AUX_BUTTON_EPS[msg.endpoint.ID];
+            const action = AUX_ACTIONS[msg.data.presentValue];
+            if (!aux || !action) return;
+            const seq = msg.meta?.zclTransactionSequenceNumber;
+            const key = `${msg.device?.ieeeAddr}_${msg.endpoint.ID}`;
+            if (seq !== undefined && lastSeq.get(key) === seq) return;
+            lastSeq.set(key, seq);
+            const now = Date.now();
+            const prev = lastAction.get(key);
+            if (prev && prev.action === action && now - prev.t < DEDUPE_MS) return;
+            lastAction.set(key, {action, t: now});
+            return {action: `${aux}_${action}`};
         },
     },
     on_off: {
@@ -136,6 +169,11 @@ export default {
             .withDescription("BLE-Verbindung zum Headwind"),
         e.enum("headwind_mode", ea.STATE_GET, MODES).withLabel("Headwind-Modus"),
         e.numeric("ble_rssi", ea.STATE_GET).withUnit("dBm").withLabel("BLE RSSI").withCategory("diagnostic"),
+        e.action(ACTIONS).withDescription("Zusatztasten: single = kurz, double = doppelt, hold = lang, sync = Remote fragt Status an"),
+        e.binary("aux1_state", ea.ALL, "ON", "OFF").withLabel("Taste 1: Lüfterstatus")
+            .withDescription("Status des per Taste 1 geschalteten Lüfters – setzt der HA-Blueprint, die Remote zeigt ihn an"),
+        e.binary("aux2_state", ea.ALL, "ON", "OFF").withLabel("Taste 2: Lüfterstatus")
+            .withDescription("Status des per Taste 2 geschalteten Lüfters – setzt der HA-Blueprint, die Remote zeigt ihn an"),
         e.binary("repair", ea.ALL, "ON", "OFF").withLabel("Neu koppeln")
             .withDescription("Startet den Kopplungsscan, schaltet sich danach selbst aus").withCategory("config"),
         e.numeric("encoder_acceleration", ea.ALL).withValueMin(0).withValueMax(100).withValueStep(1)
@@ -159,6 +197,9 @@ export default {
         for (const k of ["encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"]) {
             await report(ep(k), coordinatorEp, "genAnalogOutput", "presentValue", 1);
         }
+        for (const k of ["aux1_state", "aux2_state"]) await report(ep(k), coordinatorEp, "genOnOff", "onOff", 0);
+        // Tasten: nur binden, KEIN periodisches Reporting (jeder Report wäre ein Tastendruck)
+        for (const k of ["aux1_button", "aux2_button"]) await ep(k).bind("genMultistateInput", coordinatorEp).catch(() => {});
         // Initialzustand lesen
         for (const k of ANALOG_OUT_KEYS) await ep(k).read("genAnalogOutput", ["presentValue"]).catch(() => {});
         for (const k of ONOFF_KEYS) await ep(k).read("genOnOff", ["onOff"]).catch(() => {});

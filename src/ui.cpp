@@ -41,6 +41,11 @@ uint32_t hashModel(const UiModel &m) {
   h = fnv(h, &m.zigbeeConnected, 1);
   h = fnv(h, &m.infoPage, 1);
   if (m.infoPage) h = fnv(h, &m.hw.rssi, 1);
+  bool blink = (millis() / 250) & 1;
+  for (const AuxView &a : m.aux) {
+    uint8_t k = a.known | (a.on << 1) | (a.pending << 2) | ((a.pending && blink) << 3);
+    h = fnv(h, &k, 1);
+  }
   return h;
 }
 
@@ -92,10 +97,24 @@ void drawMain(const UiModel &m) {
   oled.drawFrame(0, 96, W, 12);
   oled.drawBox(2, 98, (W - 4) * m.target / 100, 8);
 
-  // Fußzeile
-  uint32_t up = millis() / 1000;
-  snprintf(buf, sizeof buf, "up %luh%02lum  dc %lu", up / 3600, (up / 60) % 60, m.hw.disconnects);
-  oled.drawStr(0, 124, buf);
+  // Zusatzlüfter: ein Chip pro Taste. Gefüllt = an, Rahmen = aus, "?" = noch kein Status von HA,
+  // blinkend = gedrückt, Bestätigung aus HA steht aus.
+  constexpr int CHIP_W = (W - 4 * (AUX_COUNT - 1)) / AUX_COUNT;
+  bool blink = (millis() / 250) & 1;
+  for (uint8_t i = 0; i < AUX_COUNT; i++) {
+    const AuxView &a = m.aux[i];
+    int x = i * (CHIP_W + 4);
+    bool filled = a.pending ? blink : (a.known && a.on);
+    snprintf(buf, sizeof buf, "%s %s", AUX_LABEL[i], !a.known && !a.pending ? "?" : (a.on ? "AN" : "AUS"));
+    if (filled) {
+      oled.drawRBox(x, 112, CHIP_W, 16, 3);
+      oled.setDrawColor(0);
+    } else {
+      oled.drawRFrame(x, 112, CHIP_W, 16, 3);
+    }
+    oled.drawStr(x + (CHIP_W - oled.getStrWidth(buf)) / 2, 124, buf);
+    oled.setDrawColor(1);
+  }
 }
 
 void drawInfo(const UiModel &m) {
@@ -116,6 +135,9 @@ void drawInfo(const UiModel &m) {
   line("RSSI", m.hw.state == HwState::Connected ? String(m.hw.rssi) + " dBm" : String(""));
   line("DC", String(m.hw.disconnects));
   line("FW", String("remote " FW_VERSION));
+  uint32_t up = millis() / 1000;
+  snprintf(buf, sizeof buf, "up  %luh%02lum", up / 3600, (up / 60) % 60);
+  oled.drawStr(0, y, buf);
 }
 
 // HSV (h 0..255) -> RGB, s = v = 255

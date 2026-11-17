@@ -19,6 +19,9 @@ ZigbeeAnalog epDispBright(EP_DISP_BRIGHT);
 ZigbeeAnalog epLedBright(EP_LED_BRIGHT);
 ZigbeeAnalog epDispTimeout(EP_DISP_TIMEOUT);
 ZigbeePowerOutlet epRepair(EP_REPAIR);
+ZigbeeMultistate epAuxBtn[AUX_COUNT] = {ZigbeeMultistate(EP_AUX_BTN[0]), ZigbeeMultistate(EP_AUX_BTN[1])};
+ZigbeePowerOutlet epAuxState[AUX_COUNT] = {ZigbeePowerOutlet(EP_AUX_STATE[0]), ZigbeePowerOutlet(EP_AUX_STATE[1])};
+static_assert(AUX_COUNT == 2, "Endpoint-Arrays oben an AUX_COUNT anpassen");
 
 QueueHandle_t evtQueue;
 bool eraseNvs = false;
@@ -27,9 +30,9 @@ bool eraseNvs = false;
 // Während wir selbst setzen, Callbacks ignorieren, sonst Echo-Schleife.
 volatile bool localSet = false;
 
-void post(ZbEvt t, float v) {
+void post(ZbEvt t, float v, uint8_t aux = 0) {
   if (localSet) return;
-  ZbEvent e{t, v};
+  ZbEvent e{t, v, aux};
   xQueueSend(evtQueue, &e, 0);
 }
 
@@ -42,6 +45,8 @@ void cbDispTimeout(float v) { post(ZbEvt::DispTimeout, v); }
 void cbRepair(bool on) {
   if (on) post(ZbEvt::Repair, 1);
 }
+void cbAux0(bool on) { post(ZbEvt::AuxState, on ? 1 : 0, 0); }
+void cbAux1(bool on) { post(ZbEvt::AuxState, on ? 1 : 0, 1); }
 
 // Modus-Werte 0..4 = unknown/off/heartrate/speed/manual (Namen liefert der Z2M-Converter)
 
@@ -101,6 +106,15 @@ void begin(bool eraseNetwork) {
 
   epRepair.onPowerOutletChange(cbRepair);
 
+  for (uint8_t i = 0; i < AUX_COUNT; i++) {
+    epAuxBtn[i].addMultistateInput();
+    epAuxBtn[i].setMultistateInputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
+    epAuxBtn[i].setMultistateInputDescription(i == 0 ? "Aux button 1" : "Aux button 2");
+    epAuxBtn[i].setMultistateInputStates(5);  // none/single/double/hold/sync
+  }
+  epAuxState[0].onPowerOutletChange(cbAux0);
+  epAuxState[1].onPowerOutletChange(cbAux1);
+
   Zigbee.addEndpoint(&epSpeed);
   Zigbee.addEndpoint(&epFan);
   Zigbee.addEndpoint(&epConnected);
@@ -111,6 +125,8 @@ void begin(bool eraseNetwork) {
   Zigbee.addEndpoint(&epLedBright);
   Zigbee.addEndpoint(&epDispTimeout);
   Zigbee.addEndpoint(&epRepair);
+  for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAuxBtn[i]);
+  for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAuxState[i]);
 
   xTaskCreate(zbTask, "zb_start", 4096, nullptr, 2, nullptr);
 }
@@ -169,6 +185,16 @@ void reportConfig(uint8_t encAccel, uint8_t dispBright, uint8_t ledBright, uint1
     epLedBright.reportAnalogOutput();
     epDispTimeout.reportAnalogOutput();
   }
+}
+
+bool reportAuxAction(uint8_t idx, AuxAction action) {
+  if (idx >= AUX_COUNT) return false;
+  epAuxBtn[idx].setMultistateInput((uint16_t)action);
+  if (!connected()) {
+    log_w("Zusatztaste %u: Zigbee nicht verbunden, Aktion verworfen", idx + 1);
+    return false;
+  }
+  return epAuxBtn[idx].reportMultistateInput();
 }
 
 }  // namespace zb

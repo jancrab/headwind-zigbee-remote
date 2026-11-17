@@ -12,12 +12,22 @@ Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind�
 - Steuerung und Status über Home Assistant (Zigbee2MQTT, Standard-ZCL-Cluster + External Converter)
 - Geräteeinstellungen (Helligkeit, Encoder-Beschleunigung, Display-Timeout) aus HA konfigurierbar, im NVS persistiert
 - Gekoppelter Headwind wird gespeichert – kein Dauer-Scan
+- Zwei Zusatztasten (z. B. Sitz- und Beinlüfter): schalten beliebige HA-Entities per Blueprint, Status auf Display und Tasten-LED
 
 ## Hardware
 
 - ESP32-C6 SuperMini (USB-C)
 - 1,5" OLED 128×128, SH1107, I2C
 - KY-040 Drehgeber mit Taster
+- 2× Taster 12 mm (Schließer, optional mit LED-Ring 3 V)
+
+| Bauteil | Pin | ESP32-C6 |
+|---|---|---|
+| OLED SDA / SCL | | GPIO6 / GPIO7 |
+| KY-040 CLK / DT / SW | | GPIO18 / GPIO19 / GPIO20 |
+| Taste 1 (SITZ) | Kontakt → GND | GPIO21 |
+| Taste 2 (BEINE) | Kontakt → GND | GPIO22 |
+| LED Taste 1 / 2 | Anode über 68 Ω, Kathode → GND | GPIO2 / GPIO3 |
 
 Pinbelegung: siehe [`include/config.h`](include/config.h). Architektur: [`docs/architecture.md`](docs/architecture.md).
 
@@ -28,12 +38,14 @@ Pinbelegung: siehe [`include/config.h`](include/config.h). Architektur: [`docs/a
 | Drehen | Speed 0–100 % (setzt Modus MANUAL) |
 | Klick | Geräteinfo ein/aus |
 | Langer Druck (1,5 s) | Lüfter an (letzte Speed) / aus |
+| Zusatztaste kurz | zugeordneten Lüfter umschalten (über HA) |
+| Zusatztaste doppelt / lang | frei belegbar im Blueprint |
 | Taster beim Booten 3 s | Kopplungsmodus (Scan nach `HEADWIND `) |
 | Taster beim Booten 10 s | Factory-Reset (NVS + Zigbee) |
 
 ## Home Assistant / Zigbee2MQTT
 
-Converter und Anleitung: [`z2m/`](z2m/README.md).
+Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`ha/`](ha/README.md).
 
 ## Gehäuse
 
