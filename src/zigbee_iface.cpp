@@ -9,19 +9,19 @@
 
 namespace {
 
-ZigbeeAnalog epSpeed(EP_SPEED);
+// 10 Endpoints (ZBOSS-Limit), siehe include/config.h
+ZigbeeAnalog epSpeed(EP_SPEED);            // AO Speed + AI RSSI
 ZigbeePowerOutlet epFan(EP_FAN);
-ZigbeeBinary epConnected(EP_CONNECTED);
+ZigbeeBinary epConnected(EP_CONNECTED);    // BI verbunden + BO neu koppeln
 ZigbeeMultistate epMode(EP_MODE);
-ZigbeeAnalog epRssi(EP_RSSI);
 ZigbeeAnalog epEncAccel(EP_ENC_ACCEL);
 ZigbeeAnalog epDispBright(EP_DISP_BRIGHT);
 ZigbeeAnalog epLedBright(EP_LED_BRIGHT);
 ZigbeeAnalog epDispTimeout(EP_DISP_TIMEOUT);
-ZigbeePowerOutlet epRepair(EP_REPAIR);
-ZigbeeMultistate epAuxBtn[AUX_COUNT] = {ZigbeeMultistate(EP_AUX_BTN[0]), ZigbeeMultistate(EP_AUX_BTN[1])};
-ZigbeePowerOutlet epAuxState[AUX_COUNT] = {ZigbeePowerOutlet(EP_AUX_STATE[0]), ZigbeePowerOutlet(EP_AUX_STATE[1])};
+ZigbeeMultistate epAux[AUX_COUNT] = {ZigbeeMultistate(EP_AUX[0]), ZigbeeMultistate(EP_AUX[1])};  // MSI Aktion + MSO Status
 static_assert(AUX_COUNT == 2, "Endpoint-Arrays oben an AUX_COUNT anpassen");
+ZigbeeAnalog &epRssi = epSpeed;
+ZigbeeBinary &epRepair = epConnected;
 
 QueueHandle_t evtQueue;
 bool eraseNvs = false;
@@ -45,8 +45,8 @@ void cbDispTimeout(float v) { post(ZbEvt::DispTimeout, v); }
 void cbRepair(bool on) {
   if (on) post(ZbEvt::Repair, 1);
 }
-void cbAux0(bool on) { post(ZbEvt::AuxState, on ? 1 : 0, 0); }
-void cbAux1(bool on) { post(ZbEvt::AuxState, on ? 1 : 0, 1); }
+void cbAux0(uint16_t st) { post(ZbEvt::AuxState, st ? 1 : 0, 0); }
+void cbAux1(uint16_t st) { post(ZbEvt::AuxState, st ? 1 : 0, 1); }
 
 // Modus-Werte 0..4 = unknown/off/heartrate/speed/manual (Namen liefert der Z2M-Converter)
 
@@ -58,6 +58,30 @@ void setupAnalogOut(ZigbeeAnalog &ep, const char *desc, float min, float max, vo
   ep.setAnalogOutputMinMax(min, max);
   ep.onAnalogOutputChange(cb);
 }
+
+// Report direkt an den Koordinator (0x0000) statt an die Binding-Tabelle.
+// Die Lib-Funktionen report*() nutzen DST_ADDR_ENDP_NOT_PRESENT – ohne Binding (z. B. neue
+// Endpoints vor dem Z2M-Reconfigure) läuft ZBOSS dabei in eine Assertion und rebootet.
+bool reportToCoordinator(uint8_t ep, uint16_t cluster, uint16_t attr) {
+  if (!Zigbee.started() || !Zigbee.connected()) return false;
+  esp_zb_zcl_report_attr_cmd_t cmd = {};
+  cmd.zcl_basic_cmd.dst_addr_u.addr_short = 0x0000;
+  cmd.zcl_basic_cmd.dst_endpoint = 1;
+  cmd.zcl_basic_cmd.src_endpoint = ep;
+  cmd.address_mode = ESP_ZB_APS_ADDR_MODE_16_ENDP_PRESENT;
+  cmd.clusterID = cluster;
+  cmd.attributeID = attr;
+  cmd.direction = ESP_ZB_ZCL_CMD_DIRECTION_TO_CLI;
+  cmd.manuf_specific = 0;
+  cmd.dis_default_resp = 1;
+  if (!esp_zb_lock_acquire(portMAX_DELAY)) return false;
+  esp_err_t ret = esp_zb_zcl_report_attr_cmd_req(&cmd);
+  esp_zb_lock_release();
+  if (ret != ESP_OK) log_w("Report EP%u cluster 0x%04x fehlgeschlagen: %s", ep, cluster, esp_err_to_name(ret));
+  return ret == ESP_OK;
+}
+
+constexpr uint16_t ATTR_PV = 0x0055;  // presentValue (Analog/Binary/Multistate)
 
 void zbTask(void *) {
   Zigbee.setRxOnWhenIdle(true);  // USB-versorgt: Befehle sofort empfangen
@@ -104,29 +128,32 @@ void begin(bool eraseNetwork) {
   setupAnalogOut(epLedBright, "LED brightness", 0, 100, cbLedBright);
   setupAnalogOut(epDispTimeout, "Display timeout", 0, 3600, cbDispTimeout);
 
-  epRepair.onPowerOutletChange(cbRepair);
+  epRepair.addBinaryOutput();
+  epRepair.setBinaryOutputDescription("Re-pair Headwind");
+  epRepair.onBinaryOutputChange(cbRepair);
 
   for (uint8_t i = 0; i < AUX_COUNT; i++) {
-    epAuxBtn[i].addMultistateInput();
-    epAuxBtn[i].setMultistateInputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
-    epAuxBtn[i].setMultistateInputDescription(i == 0 ? "Aux button 1" : "Aux button 2");
-    epAuxBtn[i].setMultistateInputStates(5);  // none/single/double/hold/sync
+    epAux[i].addMultistateInput();
+    epAux[i].setMultistateInputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
+    epAux[i].setMultistateInputDescription(i == 0 ? "Aux button 1" : "Aux button 2");
+    epAux[i].setMultistateInputStates(5);   // none/single/double/hold/sync
+    epAux[i].addMultistateOutput();
+    epAux[i].setMultistateOutputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
+    epAux[i].setMultistateOutputDescription(i == 0 ? "Aux fan 1 state" : "Aux fan 2 state");
+    epAux[i].setMultistateOutputStates(2);  // 0 = aus, 1 = an
   }
-  epAuxState[0].onPowerOutletChange(cbAux0);
-  epAuxState[1].onPowerOutletChange(cbAux1);
+  epAux[0].onMultistateOutputChange(cbAux0);
+  epAux[1].onMultistateOutputChange(cbAux1);
 
   Zigbee.addEndpoint(&epSpeed);
   Zigbee.addEndpoint(&epFan);
   Zigbee.addEndpoint(&epConnected);
   Zigbee.addEndpoint(&epMode);
-  Zigbee.addEndpoint(&epRssi);
   Zigbee.addEndpoint(&epEncAccel);
   Zigbee.addEndpoint(&epDispBright);
   Zigbee.addEndpoint(&epLedBright);
   Zigbee.addEndpoint(&epDispTimeout);
-  Zigbee.addEndpoint(&epRepair);
-  for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAuxBtn[i]);
-  for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAuxState[i]);
+  for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAux[i]);
 
   xTaskCreate(zbTask, "zb_start", 4096, nullptr, 2, nullptr);
 }
@@ -142,34 +169,36 @@ void reportSpeed(uint8_t speed) {
   localSet = true;
   epSpeed.setAnalogOutput(speed);
   localSet = false;
-  if (connected()) epSpeed.reportAnalogOutput();
+  reportToCoordinator(EP_SPEED, ESP_ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, ATTR_PV);
 }
 
 void reportFan(bool on) {
   localSet = true;
-  epFan.setState(on);  // Report übernimmt der Stack (Z2M konfiguriert Reporting für genOnOff)
+  epFan.setState(on);
   localSet = false;
+  reportToCoordinator(EP_FAN, ESP_ZB_ZCL_CLUSTER_ID_ON_OFF, ESP_ZB_ZCL_ATTR_ON_OFF_ON_OFF_ID);
 }
 
 void reportConnected(bool c) {
   epConnected.setBinaryInput(c);
-  if (connected()) epConnected.reportBinaryInput();
+  reportToCoordinator(EP_CONNECTED, ESP_ZB_ZCL_CLUSTER_ID_BINARY_INPUT, ATTR_PV);
 }
 
 void reportMode(HeadwindMode mode) {
   epMode.setMultistateInput((uint16_t)mode);
-  if (connected()) epMode.reportMultistateInput();
+  reportToCoordinator(EP_MODE, ESP_ZB_ZCL_CLUSTER_ID_MULTI_INPUT, ATTR_PV);
 }
 
 void reportRssi(int8_t rssi) {
   epRssi.setAnalogInput(rssi);
-  if (connected()) epRssi.reportAnalogInput();
+  reportToCoordinator(EP_RSSI, ESP_ZB_ZCL_CLUSTER_ID_ANALOG_INPUT, ATTR_PV);
 }
 
 void reportRepair(bool active) {
   localSet = true;
-  epRepair.setState(active);
+  epRepair.setBinaryOutput(active);
   localSet = false;
+  reportToCoordinator(EP_REPAIR, ESP_ZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, ATTR_PV);
 }
 
 void reportConfig(uint8_t encAccel, uint8_t dispBright, uint8_t ledBright, uint16_t dispTimeout) {
@@ -179,22 +208,18 @@ void reportConfig(uint8_t encAccel, uint8_t dispBright, uint8_t ledBright, uint1
   epLedBright.setAnalogOutput(ledBright);
   epDispTimeout.setAnalogOutput(dispTimeout);
   localSet = false;
-  if (connected()) {
-    epEncAccel.reportAnalogOutput();
-    epDispBright.reportAnalogOutput();
-    epLedBright.reportAnalogOutput();
-    epDispTimeout.reportAnalogOutput();
-  }
+  for (uint8_t ep : {EP_ENC_ACCEL, EP_DISP_BRIGHT, EP_LED_BRIGHT, EP_DISP_TIMEOUT})
+    reportToCoordinator(ep, ESP_ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, ATTR_PV);
 }
 
 bool reportAuxAction(uint8_t idx, AuxAction action) {
   if (idx >= AUX_COUNT) return false;
-  epAuxBtn[idx].setMultistateInput((uint16_t)action);
+  epAux[idx].setMultistateInput((uint16_t)action);
   if (!connected()) {
     log_w("Zusatztaste %u: Zigbee nicht verbunden, Aktion verworfen", idx + 1);
     return false;
   }
-  return epAuxBtn[idx].reportMultistateInput();
+  return reportToCoordinator(EP_AUX[idx], ESP_ZB_ZCL_CLUSTER_ID_MULTI_INPUT, ATTR_PV);
 }
 
 }  // namespace zb

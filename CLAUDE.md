@@ -32,8 +32,11 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 
 ## Zusatztasten (2026-11-17)
 - 2 Taster (GPIO21/22, LED GPIO2/3), Labels „SITZ“/„BEINE“ in `config.h`.
-- Remote schaltet nichts selbst: Multistate-Report EP 11/12 (`aux*_single/double/hold/sync`) → HA-Blueprint (`ha/blueprints/`) toggelt Ziel-Entity und schreibt Zustand auf On/Off EP 13/14 zurück.
-- EP 11/12 im Converter **nur binden, kein configureReporting** (periodische Reports wären Phantom-Tastendrücke). Converter filtert doppelte ZCL-Sequenznummern.
+- Remote schaltet nichts selbst: Multistate-Input-Report auf EP 9/10 (`aux*_single/double/hold/sync`) → HA-Blueprint (`ha/blueprints/`) toggelt Ziel-Entity und schreibt Zustand auf den Multistate-Output desselben EPs zurück.
+- MSI auf EP 9/10 im Converter **nur binden, kein configureReporting** (periodische Reports wären Phantom-Tastendrücke). Converter filtert doppelte ZCL-Sequenznummern + 300-ms-Fenster.
+- **ZBOSS-Limit: max. 10 ZCL-Endpoints** (`ZB_ZCL_MAX_EP_NUMBER 10U`, vorkompiliert). EP 11+ werden nur app-seitig registriert, Report darauf → `esp_zigbee_zcl_command.c:263` Assertion → Bootloop. Layout jetzt: EP1 AO speed + AI rssi, EP3 BI connected + BO repair, EP5–8 Konfig, EP9/10 Tasten.
+- Explizite Reports gehen direkt an den Koordinator (0x0000/EP1), nicht an die Binding-Tabelle (`reportToCoordinator`).
+- **Endpoint-Layout ändern ⇒ `zb_storage` löschen + in Z2M neu anlernen.** ZBOSS stellt gespeicherte Reporting-Konfiguration fürs alte Layout wieder her und assertet sonst beim ersten Report. Löschen: `~/.platformio/penv/bin/python -m esptool --chip esp32c6 --port <port> erase-region 0x3B0000 0x4000` (NVS/Headwind-Kopplung bleibt).
 - Optimistische Anzeige, 3 s Timeout ohne HA-Bestätigung. Nach (Re-)Join `sync` → Blueprint liefert Status.
 - Gehäuse dafür auf 78 mm Breite / 26 mm Fronthöhe vergrößert; SCAD prüft Bauraum per `assert`.
 
@@ -162,8 +165,8 @@ Nur Standard-ZCL-Cluster. Pro Analog-Wert ein eigener Endpoint. Basic-Cluster: `
 | LED-Helligkeit | Analog Output | R/W | Konfig, NVS |
 | Display-Timeout (s) | Analog Output | R/W | Konfig, NVS (0 = aus) |
 | Neu koppeln | On/Off (eigener EP) | W | startet Kopplungsscan, setzt sich danach zurück |
-| Zusatztasten-Aktionen | Multistate Input (EP 11/12) | R (Report pro Druck) | `aux1_single/double/hold/sync`, `aux2_…` |
-| Status Zusatzlüfter | On/Off (EP 13/14) | W (von HA) | Anzeige auf Display + Tasten-LED |
+| Zusatztasten-Aktionen | Multistate Input (EP 9/10) | R (Report pro Druck) | `aux1_single/double/hold/sync`, `aux2_…` |
+| Status Zusatzlüfter | Multistate Output 0/1 (EP 9/10) | W (von HA) | Anzeige auf Display + Tasten-LED |
 
 Am Drehgeber geänderte Werte per Attribut-Reporting nach Z2M zurückmelden. Speed-Reporting entprellen (~300 ms Ruhe am Encoder).
 

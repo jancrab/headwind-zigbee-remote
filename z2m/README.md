@@ -4,6 +4,8 @@
 2. Z2M neu starten, „Permit join“ an, Remote einschalten → joint als `DIY HeadwindRemote`.
 3. Falls das Interview vor dem Converter lief: in Z2M beim Gerät **Reconfigure** drücken.
 
+**Update auf das 10-Endpoint-Layout (Firmware mit Zusatztasten):** Gerät in Z2M entfernen, Converter aktualisieren, Z2M neu starten, Permit Join an. Die Remote muss neu anlernen (Zigbee-Speicher löschen, siehe CLAUDE.md), sonst bootet sie in einer Schleife.
+
 ## Gerätebild in Z2M
 
 Der Converter kann kein Bild mitliefern. Z2M nimmt aber ein Icon pro Gerät:
@@ -21,17 +23,19 @@ Getestet gegen `zigbee-herdsman-converters` 26.129 (Definition + fz/tz mit Mocks
 | Property | Typ | Endpoint | Cluster |
 |---|---|---|---|
 | `speed` | Number 0–100 % | 1 | genAnalogOutput |
+| `ble_rssi` | Sensor dBm (Diagnose) | 1 | genAnalogInput |
 | `fan` | Switch | 2 | genOnOff |
 | `headwind_connected` | Binary Sensor | 3 | genBinaryInput |
+| `repair` | Switch (Konfig) | 3 | genBinaryOutput |
 | `headwind_mode` | Sensor (unknown/off/heartrate/speed/manual) | 4 | genMultistateInput |
-| `ble_rssi` | Sensor dBm (Diagnose) | 5 | genAnalogInput |
-| `encoder_acceleration` | Number (Konfig) | 6 | genAnalogOutput |
-| `display_brightness` | Number % (Konfig) | 7 | genAnalogOutput |
-| `led_brightness` | Number % (Konfig) | 8 | genAnalogOutput |
-| `display_timeout` | Number s (Konfig) | 9 | genAnalogOutput |
-| `repair` | Switch (Konfig) | 10 | genOnOff |
-| `action` | Event: `aux1_single/double/hold/sync`, `aux2_…` | 11, 12 | genMultistateInput (nur gebunden, kein Reporting) |
-| `aux1_state`, `aux2_state` | Switch: Lüfterstatus, setzt der Blueprint | 13, 14 | genOnOff |
+| `encoder_acceleration` | Number (Konfig) | 5 | genAnalogOutput |
+| `display_brightness` | Number % (Konfig) | 6 | genAnalogOutput |
+| `led_brightness` | Number % (Konfig) | 7 | genAnalogOutput |
+| `display_timeout` | Number s (Konfig) | 8 | genAnalogOutput |
+| `action` | Event: `aux1_single/double/hold/sync`, `aux2_…` | 9, 10 | genMultistateInput (nur gebunden, kein Reporting) |
+| `aux1_state`, `aux2_state` | Switch: Lüfterstatus, setzt der Blueprint | 9, 10 | genMultistateOutput (0/1) |
+
+Mehr als 10 Endpoints kann der ZBOSS-Stack nicht, deshalb teilen sich Werte Endpoints.
 
 Die Zusatztasten schaltest du über den Blueprint in [`ha/`](../ha/README.md).
 

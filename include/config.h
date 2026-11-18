@@ -89,18 +89,22 @@ constexpr uint32_t BOOT_RESET_HOLD_MS = 10000;  // Taster beim Booten: Factory-R
 #define ZB_MODEL        "HeadwindRemote"
 
 // Endpoint-Nummern – müssen zum Z2M-Converter (z2m/headwind_remote.mjs) passen!
-constexpr uint8_t EP_SPEED      = 1;   // Analog Output 0–100
-constexpr uint8_t EP_FAN        = 2;   // On/Off
-constexpr uint8_t EP_CONNECTED  = 3;   // Binary Input
-constexpr uint8_t EP_MODE       = 4;   // Multistate Input
-constexpr uint8_t EP_RSSI       = 5;   // Analog Input
-constexpr uint8_t EP_ENC_ACCEL  = 6;   // Analog Output (Konfig)
-constexpr uint8_t EP_DISP_BRIGHT = 7;  // Analog Output (Konfig)
-constexpr uint8_t EP_LED_BRIGHT = 8;   // Analog Output (Konfig)
-constexpr uint8_t EP_DISP_TIMEOUT = 9; // Analog Output (Konfig)
-constexpr uint8_t EP_REPAIR     = 10;  // On/Off (Neu koppeln)
-constexpr uint8_t EP_AUX_BTN[AUX_COUNT]   = {11, 12};  // Multistate Input: Tastenaktionen
-constexpr uint8_t EP_AUX_STATE[AUX_COUNT] = {13, 14};  // On/Off: Lüfterstatus, von HA gesetzt
+// ZBOSS (vorkompiliert) erlaubt max. 10 ZCL-Endpoints (ZB_ZCL_MAX_EP_NUMBER) – mehr führt beim
+// ersten Report auf einen höheren EP zu einer Stack-Assertion. Deshalb teilen sich Werte EPs.
+constexpr uint8_t EP_SPEED        = 1;   // Analog Output 0–100  + Analog Input RSSI
+constexpr uint8_t EP_RSSI         = 1;
+constexpr uint8_t EP_FAN          = 2;   // On/Off
+constexpr uint8_t EP_CONNECTED    = 3;   // Binary Input (verbunden) + Binary Output (neu koppeln)
+constexpr uint8_t EP_REPAIR       = 3;
+constexpr uint8_t EP_MODE         = 4;   // Multistate Input
+constexpr uint8_t EP_ENC_ACCEL    = 5;   // Analog Output (Konfig)
+constexpr uint8_t EP_DISP_BRIGHT  = 6;   // Analog Output (Konfig)
+constexpr uint8_t EP_LED_BRIGHT   = 7;   // Analog Output (Konfig)
+constexpr uint8_t EP_DISP_TIMEOUT = 8;   // Analog Output (Konfig)
+// Zusatztasten: Multistate Input = Tastenaktion, Multistate Output = Lüfterstatus von HA (0/1)
+constexpr uint8_t EP_AUX[AUX_COUNT] = {9, 10};
+constexpr uint8_t ZB_EP_COUNT = 10;
+static_assert(ZB_EP_COUNT <= 10, "ZBOSS erlaubt max. 10 Endpoints");
 
 // Werte des Multistate-Inputs der Zusatztasten (müssen zum Z2M-Converter passen)
 enum class AuxAction : uint8_t { None = 0, Single = 1, Double = 2, Hold = 3, Sync = 4 };

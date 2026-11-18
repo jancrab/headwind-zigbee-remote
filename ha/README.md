@@ -12,8 +12,8 @@ Display/LED ◀──Zigbee── Z2M  aux1_state: ON ◀── Blueprint ◀─
 
 ## Einrichten
 
-1. Z2M-Converter aktualisieren (`z2m/headwind_remote.mjs` → `external_converters/`), Z2M neu starten,
-   beim Gerät **Reconfigure** drücken (bindet die neuen Endpoints 11–14).
+1. Z2M-Converter aktualisieren (`z2m/headwind_remote.mjs` → `external_converters/`), Z2M neu starten.
+   Beim Wechsel von der Firmware ohne Zusatztasten: Gerät in Z2M entfernen und neu anlernen (neues Endpoint-Layout).
 2. Blueprint importieren: Einstellungen → Automationen → Blueprints → **Blueprint importieren** mit
    `https://github.com/jancrab/headwind-zigbee-remote/blob/main/ha/blueprints/headwind_remote_aux_button.yaml`
    (das Repo ist privat – dann die Datei nach `/config/blueprints/automation/headwind/` kopieren und HA neu laden).

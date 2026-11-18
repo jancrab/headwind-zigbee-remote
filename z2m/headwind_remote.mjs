@@ -1,6 +1,13 @@
 // Zigbee2MQTT External Converter – Headwind Zigbee Remote (DIY / HeadwindRemote)
 // Ablage: <z2m-data>/external_converters/headwind_remote.mjs, dann Z2M neu starten.
-// Endpoint-Nummern müssen zu include/config.h passen.
+// Endpoint-Layout muss zu include/config.h passen (max. 10 Endpoints, ZBOSS-Limit):
+//   EP1  AO speed        + AI ble_rssi
+//   EP2  OnOff fan
+//   EP3  BI headwind_connected + BO repair
+//   EP4  MSI headwind_mode
+//   EP5–8 AO encoder_acceleration, display_brightness, led_brightness, display_timeout
+//   EP9  MSI Aktionen Taste 1 + MSO aux1_state
+//   EP10 MSI Aktionen Taste 2 + MSO aux2_state
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import * as exposes from "zigbee-herdsman-converters/lib/exposes";
@@ -8,84 +15,77 @@ import * as exposes from "zigbee-herdsman-converters/lib/exposes";
 const e = exposes.presets;
 const ea = exposes.access;
 
-const EP = {
-    speed: 1,
-    fan: 2,
-    connected: 3,
-    mode: 4,
-    rssi: 5,
-    encoder_acceleration: 6,
-    display_brightness: 7,
-    led_brightness: 8,
-    display_timeout: 9,
-    repair: 10,
-    aux1_button: 11,
-    aux2_button: 12,
-    aux1_state: 13,
-    aux2_state: 14,
+// key -> [endpoint, cluster, attribute]
+const MAP = {
+    speed: [1, "genAnalogOutput", "presentValue"],
+    ble_rssi: [1, "genAnalogInput", "presentValue"],
+    fan: [2, "genOnOff", "onOff"],
+    headwind_connected: [3, "genBinaryInput", "presentValue"],
+    repair: [3, "genBinaryOutput", "presentValue"],
+    headwind_mode: [4, "genMultistateInput", "presentValue"],
+    encoder_acceleration: [5, "genAnalogOutput", "presentValue"],
+    display_brightness: [6, "genAnalogOutput", "presentValue"],
+    led_brightness: [7, "genAnalogOutput", "presentValue"],
+    display_timeout: [8, "genAnalogOutput", "presentValue"],
+    aux1_state: [9, "genMultistateOutput", "presentValue"],
+    aux2_state: [10, "genMultistateOutput", "presentValue"],
 };
-const EP_TO_KEY = Object.fromEntries(Object.entries(EP).map(([k, v]) => [v, k]));
+const AUX_ACTION_EP = {9: "aux1", 10: "aux2"};
 
 const MODES = ["unknown", "off", "heartrate", "speed", "manual"];
-
-// Zusatztasten: Multistate-Werte aus der Firmware (AuxAction in include/config.h)
+// Werte des Multistate-Inputs der Zusatztasten (AuxAction in include/config.h)
 const AUX_ACTIONS = [null, "single", "double", "hold", "sync"];
-const AUX_BUTTON_EPS = {[EP.aux1_button]: "aux1", [EP.aux2_button]: "aux2"};
 const ACTIONS = ["aux1", "aux2"].flatMap((a) => AUX_ACTIONS.filter(Boolean).map((x) => `${a}_${x}`));
+
+const ON_OFF_KEYS = ["fan", "repair", "aux1_state", "aux2_state"];
+const NUMERIC_KEYS = ["speed", "encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"];
+
+// key für (Endpoint, Cluster) finden
+const keyFor = (ep, cluster) => Object.keys(MAP).find((k) => MAP[k][0] === ep && MAP[k][1] === cluster);
+
 // Doppelte Zustellung nicht zweimal als Action melden: gleiche ZCL-Sequenznummer ODER
-// gleiche Aktion vom selben Endpoint innerhalb von 300 ms (Stack-Auto-Report + expliziter Report).
-// Zwei echte Drücke so schnell hintereinander wertet die Firmware ohnehin als Doppelklick.
+// gleiche Aktion vom selben Endpoint innerhalb von 300 ms. Zwei echte Drücke so schnell
+// hintereinander wertet die Firmware ohnehin als Doppelklick.
 const lastSeq = new Map();
 const lastAction = new Map();
 const DEDUPE_MS = 300;
 
-// Welche Keys liegen auf welchem Cluster
-const ANALOG_OUT_KEYS = ["speed", "encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"];
-const ONOFF_KEYS = ["fan", "repair", "aux1_state", "aux2_state"];
+function decode(key, raw) {
+    if (key === "headwind_mode") return MODES[raw] ?? "unknown";
+    if (key === "headwind_connected") return !!raw;
+    if (ON_OFF_KEYS.includes(key)) return raw ? "ON" : "OFF";
+    return Math.round(raw);
+}
+
+// Z2M matcht fromZigbee per `converter.cluster === msg.cluster` -> ein Converter je Cluster
+const valueConverters = Object.fromEntries(
+    [...new Set(Object.values(MAP).map(([, cluster]) => cluster))].map((cluster) => [
+        `values_${cluster}`,
+        {
+            cluster,
+            type: ["attributeReport", "readResponse"],
+            convert: (model, msg) => {
+                const key = keyFor(msg.endpoint.ID, cluster);
+                if (!key) return;
+                const [, , attr] = MAP[key];
+                if (msg.data[attr] === undefined) return;
+                return {[key]: decode(key, msg.data[attr])};
+            },
+        },
+    ]),
+);
 
 const fzLocal = {
-    analog_output: {
-        cluster: "genAnalogOutput",
-        type: ["attributeReport", "readResponse"],
-        convert: (model, msg) => {
-            const key = EP_TO_KEY[msg.endpoint.ID];
-            if (!ANALOG_OUT_KEYS.includes(key) || msg.data.presentValue === undefined) return;
-            return {[key]: Math.round(msg.data.presentValue)};
-        },
-    },
-    analog_input: {
-        cluster: "genAnalogInput",
-        type: ["attributeReport", "readResponse"],
-        convert: (model, msg) => {
-            if (msg.endpoint.ID !== EP.rssi || msg.data.presentValue === undefined) return;
-            return {ble_rssi: Math.round(msg.data.presentValue)};
-        },
-    },
-    binary_input: {
-        cluster: "genBinaryInput",
-        type: ["attributeReport", "readResponse"],
-        convert: (model, msg) => {
-            if (msg.endpoint.ID !== EP.connected || msg.data.presentValue === undefined) return;
-            return {headwind_connected: !!msg.data.presentValue};
-        },
-    },
-    multistate_input: {
-        cluster: "genMultistateInput",
-        type: ["attributeReport", "readResponse"],
-        convert: (model, msg) => {
-            if (msg.endpoint.ID !== EP.mode || msg.data.presentValue === undefined) return;
-            return {headwind_mode: MODES[msg.data.presentValue] ?? "unknown"};
-        },
-    },
+    ...valueConverters,
     aux_action: {
         cluster: "genMultistateInput",
         type: ["attributeReport"],  // nur echte Tastendrücke, keine Lese-Antworten
         convert: (model, msg) => {
-            const aux = AUX_BUTTON_EPS[msg.endpoint.ID];
+            const aux = AUX_ACTION_EP[msg.endpoint.ID];
             const action = AUX_ACTIONS[msg.data.presentValue];
             if (!aux || !action) return;
-            const seq = msg.meta?.zclTransactionSequenceNumber;
             const key = `${msg.device?.ieeeAddr}_${msg.endpoint.ID}`;
+            const seq = msg.meta?.zclTransactionSequenceNumber;
             if (seq !== undefined && lastSeq.get(key) === seq) return;
             lastSeq.set(key, seq);
             const now = Date.now();
@@ -95,70 +95,57 @@ const fzLocal = {
             return {action: `${aux}_${action}`};
         },
     },
-    on_off: {
-        cluster: "genOnOff",
-        type: ["attributeReport", "readResponse"],
-        convert: (model, msg) => {
-            const key = EP_TO_KEY[msg.endpoint.ID];
-            if (!ONOFF_KEYS.includes(key) || msg.data.onOff === undefined) return;
-            return {[key]: msg.data.onOff ? "ON" : "OFF"};
-        },
-    },
 };
 
 const tzLocal = {
-    analog_output: {
-        key: ANALOG_OUT_KEYS,
+    values: {
+        key: [...NUMERIC_KEYS, ...ON_OFF_KEYS],
         convertSet: async (entity, key, value, meta) => {
-            const ep = meta.device.getEndpoint(EP[key]);
+            const [epId, cluster, attr] = MAP[key];
+            const ep = meta.device.getEndpoint(epId);
+            if (ON_OFF_KEYS.includes(key)) {
+                const on = typeof value === "string" ? value.toUpperCase() === "ON" : !!value;
+                if (cluster === "genOnOff") await ep.command("genOnOff", on ? "on" : "off", {});
+                else if (cluster === "genBinaryOutput") await ep.write(cluster, {[attr]: on});
+                else await ep.write(cluster, {[attr]: on ? 1 : 0});
+                return {state: {[key]: on ? "ON" : "OFF"}};
+            }
             const v = Number(value);
-            await ep.write("genAnalogOutput", {presentValue: v});
+            await ep.write(cluster, {[attr]: v});
             return {state: {[key]: v}};
         },
         convertGet: async (entity, key, meta) => {
-            await meta.device.getEndpoint(EP[key]).read("genAnalogOutput", ["presentValue"]);
-        },
-    },
-    on_off: {
-        key: ONOFF_KEYS,
-        convertSet: async (entity, key, value, meta) => {
-            const on = typeof value === "string" ? value.toUpperCase() === "ON" : !!value;
-            await meta.device.getEndpoint(EP[key]).command("genOnOff", on ? "on" : "off", {});
-            return {state: {[key]: on ? "ON" : "OFF"}};
-        },
-        convertGet: async (entity, key, meta) => {
-            await meta.device.getEndpoint(EP[key]).read("genOnOff", ["onOff"]);
+            const [epId, cluster, attr] = MAP[key];
+            await meta.device.getEndpoint(epId).read(cluster, [attr]);
         },
     },
     read_only: {
         key: ["headwind_connected", "headwind_mode", "ble_rssi"],
         convertGet: async (entity, key, meta) => {
-            const map = {
-                headwind_connected: [EP.connected, "genBinaryInput"],
-                headwind_mode: [EP.mode, "genMultistateInput"],
-                ble_rssi: [EP.rssi, "genAnalogInput"],
-            };
-            const [ep, cluster] = map[key];
-            await meta.device.getEndpoint(ep).read(cluster, ["presentValue"]);
+            const [epId, cluster, attr] = MAP[key];
+            await meta.device.getEndpoint(epId).read(cluster, [attr]);
         },
     },
 };
 
-async function report(endpoint, coordinatorEndpoint, cluster, attribute, change) {
+async function bindAndReport(endpoint, coordinatorEndpoint, cluster, attribute, change) {
     try {
         await endpoint.bind(cluster, coordinatorEndpoint);
-        await endpoint.configureReporting(cluster, [
-            {attribute, minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: change},
-        ]);
+        if (attribute) {
+            await endpoint.configureReporting(cluster, [
+                {attribute, minimumReportInterval: 0, maximumReportInterval: 3600, reportableChange: change},
+            ]);
+        }
     } catch (err) {
-        // Firmware sendet ohnehin explizite Reports – Fehler hier ist nicht fatal
+        // Firmware sendet explizite Reports direkt an den Koordinator – Fehler hier ist nicht fatal
     }
 }
+
 export default {
     zigbeeModel: ["HeadwindRemote"],
     model: "HeadwindRemote",
     vendor: "DIY",
-    description: "BLE-Fernbedienung für Wahoo KICKR Headwind (ESP32-C6)",
+    description: "BLE-Fernbedienung für Wahoo KICKR Headwind (ESP32-C6) mit zwei Zusatztasten",
     fromZigbee: Object.values(fzLocal),
     toZigbee: Object.values(tzLocal),
     exposes: [
@@ -187,24 +174,18 @@ export default {
     ],
     meta: {multiEndpoint: false},
     configure: async (device, coordinatorEp) => {
-        const ep = (k) => device.getEndpoint(EP[k]);
-        await report(ep("speed"), coordinatorEp, "genAnalogOutput", "presentValue", 1);
-        await report(ep("fan"), coordinatorEp, "genOnOff", "onOff", 0);
-        await report(ep("connected"), coordinatorEp, "genBinaryInput", "presentValue", 0);
-        await report(ep("mode"), coordinatorEp, "genMultistateInput", "presentValue", 0);
-        await report(ep("rssi"), coordinatorEp, "genAnalogInput", "presentValue", 3);
-        await report(ep("repair"), coordinatorEp, "genOnOff", "onOff", 0);
-        for (const k of ["encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"]) {
-            await report(ep(k), coordinatorEp, "genAnalogOutput", "presentValue", 1);
+        const ep = (n) => device.getEndpoint(n);
+        for (const key of Object.keys(MAP)) {
+            const [n, cluster, attr] = MAP[key];
+            const change = cluster === "genAnalogInput" ? 3 : cluster === "genAnalogOutput" ? 1 : 0;
+            await bindAndReport(ep(n), coordinatorEp, cluster, attr, change);
         }
-        for (const k of ["aux1_state", "aux2_state"]) await report(ep(k), coordinatorEp, "genOnOff", "onOff", 0);
-        // Tasten: nur binden, KEIN periodisches Reporting (jeder Report wäre ein Tastendruck)
-        for (const k of ["aux1_button", "aux2_button"]) await ep(k).bind("genMultistateInput", coordinatorEp).catch(() => {});
+        // Tasten-Aktionen: nur binden, KEIN periodisches Reporting (jeder Report wäre ein Tastendruck)
+        for (const n of Object.keys(AUX_ACTION_EP)) await bindAndReport(ep(Number(n)), coordinatorEp, "genMultistateInput", null);
         // Initialzustand lesen
-        for (const k of ANALOG_OUT_KEYS) await ep(k).read("genAnalogOutput", ["presentValue"]).catch(() => {});
-        for (const k of ONOFF_KEYS) await ep(k).read("genOnOff", ["onOff"]).catch(() => {});
-        await ep("connected").read("genBinaryInput", ["presentValue"]).catch(() => {});
-        await ep("mode").read("genMultistateInput", ["presentValue"]).catch(() => {});
-        await ep("rssi").read("genAnalogInput", ["presentValue"]).catch(() => {});
+        for (const key of Object.keys(MAP)) {
+            const [n, cluster, attr] = MAP[key];
+            await ep(n).read(cluster, [attr]).catch(() => {});
+        }
     },
 };
