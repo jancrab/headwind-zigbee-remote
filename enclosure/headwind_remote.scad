@@ -1,7 +1,8 @@
 // Headwind Zigbee Remote – Tischgehäuse (Pultform), PETG
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Teile:  part = "body" | "lid" | "knob" | "assembly" | "exploded"
+// Teile:  part = "body" | "lid" | "knob" | "fittest" | "assembly" | "exploded"
+//   fittest: Passtest (~20 min) – Deckplatten-Ausschnitte, ESP-Wiege mit USB-C, D-Wellen-Ring
 // Export: openscad -D 'part="body"' -o stl/body.stl headwind_remote.scad
 //
 // Druck (PETG): 0,2 mm Layer, 4 Perimeter, 25 % Gyroid, keine Stützen.
@@ -316,9 +317,59 @@ module assembly(explode = 0) {
     }
 }
 
+// ---------------- Passtest ----------------
+// Nur die kritischen Ausschnitte, aus denselben Modulen wie die echten Teile.
+module lidFlat() {   // Deckplatte in Druckorientierung (Sichtseite aufs Bett)
+    translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) children();
+}
+
+module fitMask2D() {   // in Deckplatten-Koordinaten (x quer, y entlang der Neigung)
+    m = 3;
+    translate([0, ENC_Y]) circle(r = 13);                                    // Encoder
+    for (sx = [-1, 1]) translate([sx * BTN_X, BTN_Y]) circle(r = BTN_BEZEL_D / 2 + 3);  // Taster
+    translate([-OLED_PCB[0]/2 - m, DISP_Y - m]) square([OLED_PCB[0] + 2*m, OLED_PCB[1] + 2*m]);  // Display
+    translate([LED_POS[0], LED_POS[1]]) circle(r = 4);                       // LED-Fenster
+    // Stege, damit alles ein Teil bleibt
+    translate([-BTN_X, ENC_Y - 3]) square([2 * BTN_X, 6]);
+    translate([-3, ENC_Y]) square([6, DISP_Y - ENC_Y + 1]);
+    hull() { translate([LED_POS[0], LED_POS[1]]) circle(r = 2.5); translate([OLED_PCB[0]/2, LED_POS[1] - 6]) square([1, 12]); }
+}
+
+module fitLid() {
+    lidFlat() intersection() {
+        lid();
+        lidFrame() translate([0, 0, -10]) linear_extrude(20) fitMask2D();
+    }
+}
+
+module fitCradle() {   // Rückwand-Ausschnitt mit USB-C + ESP-Wiege, Boden aufs Bett
+    h = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC + USB_H / 2 + 4;
+    translate([0, -(D - WALL - ESP_L - 5), 0]) intersection() {
+        body();
+        translate([-ESP_W/2 - 6, D - WALL - ESP_L - 5, -1]) cube([ESP_W + 12, ESP_L + WALL + 6, h + 1]);
+    }
+}
+
+module fitShaft() {   // D-Wellen-Probe: gleiche Bohrung wie im Knopf
+    difference() {
+        cylinder(d = 14, h = KNOB_HOLE);
+        translate([0, 0, -0.01]) intersection() {
+            cylinder(d = ENC_SHAFT_D + 0.25, h = KNOB_HOLE + 1);
+            translate([-5, -(ENC_SHAFT_D + 0.25)/2, 0]) cube([10, ENC_SHAFT_FLAT + 0.15 + 0.125, KNOB_HOLE + 1]);
+        }
+    }
+}
+
+module fittest() {
+    fitLid();
+    translate([W/2 + 20, -40, 0]) fitCradle();
+    translate([W/2 + 20, 0, 0]) fitShaft();
+}
+
 if (part == "body") body();
 else if (part == "lid")   // Sichtseite aufs Bett
     translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) lid();
+else if (part == "fittest") fittest();
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);
 else assembly(0);

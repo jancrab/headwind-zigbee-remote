@@ -49,7 +49,7 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 ## Gehäuse
 
-Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Modulmaße vorher nachmessen.
+Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). **Vor dem Druck den Passtest machen:** [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
 ## Build
 

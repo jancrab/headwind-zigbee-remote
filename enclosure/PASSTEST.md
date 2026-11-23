@@ -1,0 +1,37 @@
+# Passtest
+
+`stl/fittest.stl` – ~12 g PETG, ca. 30–40 min. Gleiche Druckeinstellungen wie fürs echte Gehäuse
+(0,2 mm, 4 Perimeter), damit Toleranzen übertragbar sind. Keine Stützen.
+
+![Passtest](../docs/img/render_fittest.png)
+
+Drei Teile auf einer Platte:
+
+| Teil | Prüft |
+|---|---|
+| Deckplatten-Ausschnitt (Sichtseite liegt unten) | Display-Fenster, Glastasche, M2-Löcher, Encoder-Loch M7, 2× Taster 12 mm, LED-Fenster, Abstände zueinander |
+| ESP-Wiege mit Rückwand | Sitz des SuperMini, Schnappnasen, Lage und Größe des USB-C-Ausschnitts |
+| Ring mit D-Bohrung | Sitz des Knopfs auf der Encoder-Welle |
+
+## Checkliste
+
+- [ ] **Display:** Glas liegt in der Tasche, aktive Fläche sitzt mittig im Fenster, keine Pixel verdeckt
+- [ ] **Display-Löcher:** M2-Schrauben treffen die Löcher der Platine
+- [ ] **Encoder:** Gewinde geht durch, Mutter lässt sich von oben anziehen
+- [ ] **Taster:** gehen durch, Mutter passt darunter, Abstand zum Knopf reicht für die Finger (Knopf 30 mm Ø)
+- [ ] **ESP:** rastet ein, sitzt fest, USB-C-Stecker geht ganz rein
+- [ ] **Knopf-Welle:** D-Ring sitzt stramm, aber ohne Gewalt
+
+## Wenn etwas nicht passt
+
+Maß nehmen und mir schicken (oder selbst oben in `headwind_remote.scad` ändern), dann `./build.sh`:
+
+| Problem | Parameter |
+|---|---|
+| Fenster versetzt / zu klein | `OLED_GLASS_Y`, `OLED_ACTIVE`, `OLED_GLASS` |
+| Löcher treffen nicht | `OLED_HOLES`, `OLED_PCB` |
+| Encoder / Taster zu eng | `ENC_HOLE`, `BTN_HOLE` |
+| Taster zu nah am Knopf | `BTN_X` (ggf. `W` mit erhöhen, SCAD prüft per assert) |
+| ESP wackelt / klemmt | `ESP_W`, `ESP_L`, `ESP_PCB` |
+| USB-C zu hoch/tief | `ESP_STANDOFF`, `USB_ZC`, `USB_H` |
+| Knopf locker / klemmt | `ENC_SHAFT_D`, `ENC_SHAFT_FLAT` |
