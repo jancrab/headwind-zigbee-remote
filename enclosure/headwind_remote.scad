@@ -564,6 +564,14 @@ module fittest2() {
     translate([30, -10, 0]) fitCradle();
 }
 
+// Passtest 3: nur Display-Ausschnitt (ESP-Wiege bestätigt)
+module fittestDisp() {
+    lidFlat() intersection() {
+        lid();
+        lidFrame() translate([0, 0, -10]) linear_extrude(20) fitMaskDisp2D();
+    }
+}
+
 module fittest() {
     fitLid();
     translate([W/2 + 20, -40, 0]) fitCradle();
@@ -575,6 +583,7 @@ else if (part == "lid")   // Sichtseite aufs Bett
     translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) lid();
 else if (part == "fittest") fittest();
 else if (part == "fittest2") fittest2();
+else if (part == "fittest_display") fittestDisp();
 else if (part == "check") intersection() { comp(check_a); comp(check_b); }
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);

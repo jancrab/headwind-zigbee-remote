@@ -7,7 +7,7 @@ IMG=../docs/img
 mkdir -p stl "$IMG"
 R=(--backend=manifold --render --colorscheme=Tomorrow)
 
-for p in body body_mount mount_bracket lid knob fittest fittest2; do
+for p in body body_mount mount_bracket lid knob fittest fittest2 fittest_display; do
   openscad -D "part=\"$p\"" --backend=manifold -o "stl/$p.stl" "$SCAD" &
 done
 openscad -D 'part="assembly"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,28,55,0,330,250 -o "$IMG/render_assembly.png" "$SCAD" &
