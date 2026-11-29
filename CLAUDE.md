@@ -38,7 +38,13 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - Explizite Reports gehen direkt an den Koordinator (0x0000/EP1), nicht an die Binding-Tabelle (`reportToCoordinator`).
 - **Endpoint-Layout ändern ⇒ `zb_storage` löschen + in Z2M neu anlernen.** ZBOSS stellt gespeicherte Reporting-Konfiguration fürs alte Layout wieder her und assertet sonst beim ersten Report. Löschen: `~/.platformio/penv/bin/python -m esptool --chip esp32c6 --port <port> erase-region 0x3B0000 0x4000` (NVS/Headwind-Kopplung bleibt).
 - Optimistische Anzeige, 3 s Timeout ohne HA-Bestätigung. Nach (Re-)Join `sync` → Blueprint liefert Status.
-- Gehäuse dafür auf 78 mm Breite / 26 mm Fronthöhe vergrößert; SCAD prüft Bauraum per `assert`.
+- Gehäuse dafür auf 78 mm Breite vergrößert; SCAD prüft Bauraum per `assert`.
+
+## Gehäuse-Maße (2026-11-29)
+- Taster: 12-mm-Einbauloch, Encoder: M7 (7-mm-Gewinde) – passen zu `BTN_HOLE` 12,2 / `ENC_HOLE` 7,4.
+- OLED **gemessen**: Platine 34,2 × 47,3, Glas 37,2 × 34,4 (quer, steht seitlich über), Löcher außen 27,6 × 40,8. Annahmen dazu: Loch-Ø 2,6, Glas mittig zwischen den Lochreihen, Glasdicke 1,6, Pixelfläche mittig.
+- Dadurch Gehäuse 78 × 88 mm, vorne 27 / hinten ~51 mm, Encoder/Taster bei `ENC_Y` 17 (Display sonst vom Knopf verdeckt).
+- Noch geschätzt: Taster-Einbautiefe (25), KY-040-Welle (D 6/4,5, Länge 15), SuperMini-Dicke/USB-Höhe. Passtest `stl/fittest.stl` prüft das.
 
 ## 1. Ziel
 

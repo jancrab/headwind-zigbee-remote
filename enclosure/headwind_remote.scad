@@ -15,8 +15,8 @@ $fn = 64;
 
 // ---------------- Gehäuse ----------------
 W        = 78;     // Breite (x) – Platz für Zusatztaster links/rechts vom Knopf
-D        = 85;     // Tiefe (y, Front = 0)
-H_FRONT  = 26;     // Höhe Vorderkante
+D        = 88;     // Tiefe (y, Front = 0)
+H_FRONT  = 27;     // Höhe Vorderkante
 ANGLE    = 15;     // Neigung der Deckplatte
 WALL     = 2.4;
 FLOOR    = 2.4;
@@ -43,13 +43,23 @@ USB_H   = 7.0;
 USB_ZC  = 1.6;     // Buchsenmitte über PCB-Oberseite
 
 // ---------------- OLED 1,5" SH1107 (I2C, 4 Pin) ----------------
-OLED_PCB    = [36.0, 42.0];  // x, y (y entlang Neigung, Pins hinten)
-OLED_PCB_T  = 1.6;
-OLED_GLASS  = [34.0, 34.0, 1.6];
-OLED_GLASS_Y= 1.0;           // Glasabstand zur vorderen PCB-Kante
-OLED_ACTIVE = [27.0, 27.0];  // sichtbare Fläche
-OLED_HOLES  = [[2.0, 2.0], [34.0, 2.0], [2.0, 40.0], [34.0, 40.0]]; // ab PCB-Ecke vorne links
-OLED_HOLE_D = 1.8;           // M2-Pilot
+// Gemessen 2026-11-29: Platine 34,2 × 47,3, Glas 37,2 × 34,4, Löcher außen 27,6 × 40,8
+OLED_PCB    = [34.2, 47.3];  // x, y (y entlang Neigung, Pins hinten)
+OLED_PCB_T  = 1.6;           // geschätzt
+OLED_GLASS  = [37.2, 34.4, 1.6];  // quer, steht seitlich über die Platine; Dicke geschätzt
+OLED_GLASS_Y= (OLED_PCB[1] - OLED_GLASS[1]) / 2;  // mittig zwischen den Lochreihen (zu bestätigen)
+OLED_ACTIVE = [27.0, 27.0];  // 1,5" 128×128 ≈ 26,9 mm, mittig im Glas angenommen
+OLED_PCB_HOLE_D   = 2.6;               // Loch-Ø auf der Platine (zu bestätigen)
+OLED_HOLE_OUTER   = [27.6, 40.8];      // Lochabstand außen gemessen
+OLED_HOLE_SPACING = OLED_HOLE_OUTER - [OLED_PCB_HOLE_D, OLED_PCB_HOLE_D];
+OLED_HOLE_INSET   = (OLED_PCB - OLED_HOLE_SPACING) / 2;
+OLED_HOLES  = [for (ix = [0, 1], iy = [0, 1])
+               [OLED_HOLE_INSET[0] + ix * OLED_HOLE_SPACING[0], OLED_HOLE_INSET[1] + iy * OLED_HOLE_SPACING[1]]];
+OLED_HOLE_D = 1.8;           // Pilot im Abstandshalter (M2 selbstschneidend)
+OLED_STANDOFF_D = 3.6;
+// Abstandshalter dürfen nicht unter dem Glas liegen
+assert(OLED_HOLES[0][1] + OLED_STANDOFF_D/2 <= OLED_GLASS_Y + 0.05,
+       "OLED-Abstandshalter kollidieren mit dem Glas – OLED_STANDOFF_D oder Glaslage prüfen");
 OLED_POCKET = 0.8;           // Glas sitzt so tief in einer Tasche der Deckplatte
 OLED_STANDOFF = OLED_GLASS[2] - OLED_POCKET;
 
@@ -63,7 +73,7 @@ ENC_SHAFT_L= 15.0;   // ab Gewindeschulter
 
 // ---------------- Layout auf der Deckplatte (lokale Koordinaten) ----------------
 L_LID   = D / cos(ANGLE);
-ENC_Y   = 20;   // weit vorne, damit der Knopf das Display nicht verdeckt
+ENC_Y   = 17;   // weit vorne, damit der Knopf das Display nicht verdeckt
 DISP_Y  = L_LID - WALL - 2 - OLED_PCB[1];   // vordere PCB-Kante
 LED_POS = [27, L_LID - 14];                  // kleines Lichtfenster für die RGB-LED (hinten rechts)
 LED_D   = 3.0;
@@ -188,7 +198,7 @@ module lid() {
             }
             // OLED-Abstandshalter (Glas liegt an der Platte an)
             lidFrame() oledPos() for (h = OLED_HOLES)
-                translate([h[0], h[1], -OLED_STANDOFF]) cylinder(d = 4.2, h = OLED_STANDOFF + 0.01);
+                translate([h[0], h[1], -OLED_STANDOFF]) cylinder(d = OLED_STANDOFF_D, h = OLED_STANDOFF + 0.01);
         }
         lidFrame() {
             // Displayfenster mit 45°-Fase nach außen
@@ -327,7 +337,8 @@ module fitMask2D() {   // in Deckplatten-Koordinaten (x quer, y entlang der Neig
     m = 3;
     translate([0, ENC_Y]) circle(r = 13);                                    // Encoder
     for (sx = [-1, 1]) translate([sx * BTN_X, BTN_Y]) circle(r = BTN_BEZEL_D / 2 + 3);  // Taster
-    translate([-OLED_PCB[0]/2 - m, DISP_Y - m]) square([OLED_PCB[0] + 2*m, OLED_PCB[1] + 2*m]);  // Display
+    dw = max(OLED_PCB[0], OLED_GLASS[0]);
+    translate([-dw/2 - m, DISP_Y - m]) square([dw + 2*m, OLED_PCB[1] + 2*m]);  // Display
     translate([LED_POS[0], LED_POS[1]]) circle(r = 4);                       // LED-Fenster
     // Stege, damit alles ein Teil bleibt
     translate([-BTN_X, ENC_Y - 3]) square([2 * BTN_X, 6]);
