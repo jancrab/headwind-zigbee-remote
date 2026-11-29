@@ -92,19 +92,24 @@ echo(str("Zusatztaster: Bauraum ", _btn_room, " mm, benötigt ", BTN_BODY_L, " m
 assert(_btn_room > BTN_BODY_L + 1, "Zusatztaster passen nicht unter die Deckplatte – H_FRONT erhöhen");
 assert(BTN_X + BTN_NUT_D/2 < W/2 - WALL - FIT - 1.6, "Taster-Mutter kollidiert mit dem Zentrierrand – W erhöhen");
 
-// ---------------- Optional: Mount für 40×40-Alu-Profil (Rückseite) ----------------
-// part="body_mount" / "assembly_mount" schalten ihn ein, oder MOUNT = true setzen.
+// ---------------- Optional: Mount für 40×40-Alu-Profil (Unterseite) ----------------
+// Die Remote sitzt OBEN auf einem waagerechten Profil (läuft links-rechts, Nut oben).
+// Separater Keil-Adapter zwischen Gehäuseboden und Profil, 2× M6 von innen durch Boden + Adapter
+// in Nutensteine. Rückwand mit USB-C bleibt frei.
+// part="body_mount" (Gehäuse mit Schraubauflagen), "mount_adapter", "assembly_mount", "installed".
 MOUNT        = false;
-MOUNT_TILT   = 10;     // zusätzliche Neigung nach oben (°), Front kippt Richtung Fahrer
+MOUNT_TILT   = 10;     // Neigung des Keils (°). Positiv = Rückseite höher -> Display steiler zum Fahrer
 PROFILE      = 40;     // Profilquerschnitt
 SLOT_W       = 8;      // Nutbreite (Nut 8)
 MOUNT_RIB_H  = 2.0;    // Führungsrippe in der Nut
-MOUNT_W      = 52;     // Breite des Keils
-MOUNT_T_MIN  = 5;      // Keildicke oben
+MOUNT_W      = 60;     // Adapterlänge entlang des Profils (x)
+MOUNT_DEPTH  = 50;     // Adaptertiefe quer zum Profil (y), Profil 40 + Rand
+MOUNT_Y      = 44;     // Lage der Profilmitte unter dem Gehäuse (y, Front = 0)
+MOUNT_T_MIN  = 4;      // Adapterdicke an der dünnen Kante
 MOUNT_BOLT_D = 6.6;    // M6 Durchgang
-MOUNT_BOLT_SPACING = 24;  // Abstand der zwei Schrauben entlang der Nut (Profil waagerecht)
+MOUNT_BOLT_SPACING = 30;  // Abstand der zwei Schrauben entlang der Nut
 MOUNT_HEAD_D = 10.5;   // Zylinderkopf M6
-MOUNT_SEAT_L = 4;      // Auflage innen für den Schraubenkopf
+MOUNT_SEAT_L = 3;      // Auflage innen für den Schraubenkopf (senkrecht zur Schraube)
 
 // ---------------- Knopf ----------------
 KNOB_D = 30;
@@ -115,37 +120,47 @@ KNOB_HOLE = KNOB_H - 4;   // D-Loch-Tiefe (Welle sitzt auf, Mulde bleibt geschlo
 function topZ(y) = H_FRONT + y * tan(ANGLE);
 H_BACK = topZ(D);
 
-mount_on = MOUNT || part == "body_mount" || part == "assembly_mount" || part == "installed";
-M_Z1 = H_BACK - 2;                        // Keil-Oberkante (unter dem Deckplattenrand)
-M_Z0 = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC + USB_H / 2 + 4.5;  // über dem USB-C-Ausschnitt, ~3,8 mm Luft für dicke Stecker
-M_FACE_H = (M_Z1 - M_Z0) / cos(MOUNT_TILT);
-module mountFrame() { translate([0, D + MOUNT_T_MIN, M_Z1]) rotate([MOUNT_TILT, 0, 0]) children(); }
-// Schraubachse: in mountFrame entlang -y, Mitte der Keilfläche
-module mountBoltPos() { for (sx = [-1, 1]) mountFrame() translate([sx * MOUNT_BOLT_SPACING / 2, 0, -M_FACE_H / 2]) children(); }
-// Abstand Keilfläche -> Innenseite Rückwand entlang der Schraubachse
-function mountWallDist() =
-    (D + MOUNT_T_MIN + (M_FACE_H / 2) * sin(MOUNT_TILT) - (D - WALL)) / cos(MOUNT_TILT);
+mount_on = MOUNT || part == "body_mount" || part == "mount_adapter" || part == "assembly_mount" || part == "installed";
+// Keilfläche: dünn vorne, dick hinten (bei positivem MOUNT_TILT). Dicke an der Profilmitte:
+M_TC   = MOUNT_T_MIN + (MOUNT_DEPTH / 2) * tan(abs(MOUNT_TILT));
+M_FACE = MOUNT_DEPTH / cos(MOUNT_TILT);
+// Lokales System auf der Profilfläche: x entlang Profil, z = Normale nach außen (unten)
+module mountFrame() {
+    a = MOUNT_TILT;
+    multmatrix([[1, 0, 0, 0],
+                [0, -cos(a), -sin(a), MOUNT_Y],
+                [0,  sin(a), -cos(a), -M_TC],
+                [0, 0, 0, 1]]) children();
+}
+module mountBoltPos() { for (sx = [-1, 1]) mountFrame() translate([sx * MOUNT_BOLT_SPACING / 2, 0, 0]) children(); }
+// Abstand Profilfläche -> Oberseite Gehäuseboden entlang der Schraubachse
+function mountFloorDist() = (M_TC + FLOOR) / cos(MOUNT_TILT);
 
-module mountBlock() {
-    // Keil zwischen Rückwand und geneigter Profilfläche
-    hull() {
-        translate([-MOUNT_W/2, D - 0.01, M_Z0]) cube([MOUNT_W, 0.01, M_Z1 - M_Z0]);
-        mountFrame() translate([-MOUNT_W/2, -0.01, -M_FACE_H]) cube([MOUNT_W, 0.01, M_FACE_H]);
+module mountAdapter() {   // in Einbaulage: Oberseite = Gehäuseboden (z = 0)
+    difference() {
+        union() {
+            hull() {
+                translate([-MOUNT_W/2, MOUNT_Y - MOUNT_DEPTH/2, -0.01]) cube([MOUNT_W, MOUNT_DEPTH, 0.01]);
+                mountFrame() translate([-MOUNT_W/2, -M_FACE/2, -0.01]) cube([MOUNT_W, M_FACE, 0.01]);
+            }
+            // Führungsrippe für die Profilnut
+            mountFrame() translate([-MOUNT_W/2, -(SLOT_W - 0.5)/2, -0.01]) cube([MOUNT_W, SLOT_W - 0.5, MOUNT_RIB_H + 0.01]);
+        }
+        mountHoles();
     }
-    // Führungsrippe für die Profilnut
-    mountFrame() translate([-MOUNT_W/2, -0.01, -M_FACE_H/2 - (SLOT_W - 0.5)/2]) cube([MOUNT_W, MOUNT_RIB_H, SLOT_W - 0.5]);
-    // Auflagen für die Schraubenköpfe innen, mit 45°-Stütze nach unten (druckbar ohne Support)
-    t = mountWallDist();
-    mountBoltPos() hull() {
-        translate([0, -(t - 1.5), 0]) rotate([90, 0, 0]) cylinder(d = MOUNT_HEAD_D + 3.5, h = MOUNT_SEAT_L + 1.5);
-        translate([0, -(t - 1.5), -(MOUNT_HEAD_D + 3.5)/2 - MOUNT_SEAT_L - 1.5]) rotate([90, 0, 0]) cylinder(d = 2, h = 1.5);
-    }
+}
+module mountSeats() {     // Auflagen im Gehäuse, Oberseite senkrecht zur Schraube
+    t = mountFloorDist();
+    // Eintauchtiefe in den Boden so, dass die gekippte Auflage unten nicht aus dem Boden ragt
+    dip = FLOOR - (MOUNT_HEAD_D + 3) / 2 * tan(abs(MOUNT_TILT)) - 0.3;
+    assert(dip > 0.3, "Schraubauflage: Boden zu dünn für diese Neigung – FLOOR erhöhen oder MOUNT_TILT verringern");
+    mountBoltPos() translate([0, 0, -(t - dip)]) rotate([180, 0, 0]) cylinder(d = MOUNT_HEAD_D + 3, h = MOUNT_SEAT_L + dip);
 }
 module mountHoles() {
-    mountBoltPos() translate([0, MOUNT_RIB_H + 1, 0]) rotate([90, 0, 0]) cylinder(d = MOUNT_BOLT_D, h = 60);
+    mountBoltPos() translate([0, 0, MOUNT_RIB_H + 1]) rotate([180, 0, 0]) cylinder(d = MOUNT_BOLT_D, h = 80);
 }
 module bodyFull() {
-    if (mount_on) difference() { union() { body(); mountBlock(); } mountHoles(); }
+    if (mount_on) difference() { union() { body(); mountSeats(); } mountHoles(); }
     else body();
 }
 
@@ -408,19 +423,18 @@ module encConnDummy() {    // 5-polige Winkelleiste am PCB-Ende, parallel zur Pl
         color("#222") translate([-6.5, -10 + ENC_PCB[1], -ENC_BODY[2] - ENC_PCB[2] - 2.6]) cube([13, 2.5 + PIN_L + DUPONT_L, 2.6]);
 }
 
-module profileDummy() {   // 40×40-Profil, waagerecht, mit Nut zur Remote
-    mountFrame() translate([0, MOUNT_RIB_H * 0 , -M_FACE_H/2]) color("#9aa3ab")
-        difference() {
-            translate([-150/2, 0, -PROFILE/2]) cube([150, PROFILE, PROFILE]);
-            translate([-150/2 - 1, -0.01, -SLOT_W/2]) cube([152, MOUNT_RIB_H + 2, SLOT_W]);   // Nut
-        }
+module profileDummy() {   // 40×40-Profil, waagerecht entlang x, Nut oben zur Remote
+    mountFrame() color("#9aa3ab") difference() {
+        translate([-150/2, -PROFILE/2, 0]) cube([150, PROFILE, PROFILE]);
+        translate([-150/2 - 1, -SLOT_W/2, -0.01]) cube([152, SLOT_W, MOUNT_RIB_H + 2]);   // Nut
+    }
 }
 module mountBoltDummy() {
-    t = mountWallDist();
+    t = mountFloorDist();
     mountBoltPos() color("#555") {
-        translate([0, -(t + MOUNT_SEAT_L), 0]) rotate([90, 0, 0]) cylinder(d = MOUNT_HEAD_D, h = 6);   // Kopf
+        translate([0, 0, -(t + MOUNT_SEAT_L)]) rotate([180, 0, 0]) cylinder(d = MOUNT_HEAD_D, h = 6);   // Kopf
         // Schaft bis in die Nutöffnung (dahinter sitzt der Nutenstein im hohlen Nutkanal)
-        translate([0, MOUNT_RIB_H + 1.5, 0]) rotate([90, 0, 0]) cylinder(d = 5.8, h = t + MOUNT_SEAT_L + MOUNT_RIB_H + 1.5);
+        translate([0, 0, MOUNT_RIB_H + 1.5]) rotate([180, 0, 0]) cylinder(d = 5.8, h = t + MOUNT_SEAT_L + MOUNT_RIB_H + 1.5);
     }
 }
 module usbPlugDummy() {    // USB-C-Stecker mit Knickschutz, gerade nach hinten
@@ -440,6 +454,7 @@ module comp(name) {
     else if (name == "btn") auxBtnDummy();
     else if (name == "knob") knobPlaced();
     else if (name == "profile") { if (mount_on) profileDummy(); }
+    else if (name == "adapter") { if (mount_on) mountAdapter(); }
     else if (name == "mountbolts") { if (mount_on) mountBoltDummy(); }
     else if (name == "usbplug") usbPlugDummy();
 }
@@ -451,7 +466,7 @@ PETG_ACCENT = "#ff6a13";
 
 module assembly(explode = 0) {
     color(PETG) bodyFull();
-    if (mount_on) profileDummy();
+    if (mount_on) { color(PETG_ACCENT) mountAdapter(); profileDummy(); }
     espDummy();
     translate([0, 0, explode]) {
         color(PETG_ACCENT) lid();
@@ -522,5 +537,6 @@ else if (part == "check") intersection() { comp(check_a); comp(check_b); }
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);
 else if (part == "assembly_mount") assembly(0);
-else if (part == "installed") rotate([-MOUNT_TILT, 0, 0]) assembly(0);   // wie montiert: Profilfläche senkrecht
+else if (part == "installed") rotate([MOUNT_TILT, 0, 0]) assembly(0);   // wie montiert: Profiloberseite waagerecht
+else if (part == "mount_adapter") rotate([180, 0, 0]) mountAdapter();     // Gehäuseseite aufs Bett, Rippe oben
 else assembly(0);

@@ -14,8 +14,8 @@ MARGIN, GAP = 12.0, 10.0
 
 # (STL-Name, Objektname im Slicer) – Reihen von links nach rechts, oben nach unten
 LAYOUT = [
-    [("body_mount", "Gehäuse (mit Profil-Mount)"), ("lid", "Deckplatte"), ("knob", "Knopf")],
-    [("fittest", "Passtest (zuerst einzeln drucken)")],
+    [("body_mount", "Gehäuse (mit Schraubauflagen für Profil-Adapter)"), ("lid", "Deckplatte"), ("knob", "Knopf")],
+    [("fittest", "Passtest (zuerst einzeln drucken)"), ("mount_adapter", "Profil-Adapter (optional)")],
 ]
 
 

@@ -4,8 +4,8 @@
 
 `./check.py` schneidet jedes Bauteil-Modell mit jedem anderen (Gehäuse, Deckplatte, ESP, OLED, Encoder,
 Taster, Knopf, Stecker-Sperrvolumen) und meldet Überlappungen > 0,5 mm³ mit > 0,1 mm mittlerer Dicke.
-Läuft auch am Ende von `build.sh` und prüft die Variante mit Profil-Mount (inkl. 40×40-Profil, M6-Schrauben,
-USB-C-Stecker). Stand: 66 Paare, 0 Kollisionen; zwischen USB-Stecker und Profil bleiben ~3,8 mm.
+Läuft auch am Ende von `build.sh` und prüft die Variante mit Profil-Mount (Keil-Adapter, 40×40-Profil, M6-Schrauben,
+USB-C-Stecker). Stand: 78 Paare, 0 Kollisionen.
 
 **Ergebnis daraus:** Das OLED braucht eine **gewinkelte Stiftleiste** (Stecker zeigt flach unter der
 Platine Richtung Knopf) oder angelötete Kabel. Gerade Dupont-Stecker stoßen in die Rückwand

@@ -48,7 +48,7 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - **Digitaler Passtest `enclosure/check.py`** (läuft in `build.sh`): alle Bauteil-Modelle paarweise geschnitten, Exit 1 bei Kollision. Daraus: OLED braucht **gewinkelte Stiftleiste** oder angelötete Kabel – gerade Dupont stößt in die Rückwand.
 - Produktbilder `docs/img/product_*.png` zeigen den echten UI-Inhalt aus `ui.cpp`.
 - **Bambu-Druckplatte** `stl/headwind_remote_plate.3mf` aus `make_3mf.py` (Standard-3MF, 256er-Platte, Abbruch bei nicht-mannigfaltigen Netzen). Fix dafür: Wand + Schraubdome erst vereinen, dann einmal an der Deckplattenebene schneiden; Zentrierrand 0,01 mm in die Platte.
-- **Optionaler Profil-Mount** (`part="body_mount"`, `MOUNT=true`): Keil an der Rückwand, `MOUNT_TILT` 10° (positiv = Front kippt hoch, Display schaut flacher nach oben; negativ = steiler zum Fahrer), Rippe für Nut 8, 2× M6 mit Kopfauflage innen. Annahme: 40×40 Nut 8, Profil **waagerecht** (Schrauben entlang der Nut), USB-C läuft unter dem Profil durch (~3,8 mm Luft, per check.py geprüft). Senkrechtes Profil bräuchte gedrehte Rippe + Winkel-USB-Kabel.
+- **Optionaler Profil-Mount an der Unterseite** (2026-11-29, erst Rückseite – verworfen, Profil saß hinter der USB-C-Buchse): Remote sitzt oben auf waagerechtem 40×40-Profil (Nut 8, Nut oben). Separater Keil-Adapter `mount_adapter.stl` (gedruckt mit Gehäuseseite aufs Bett, Rippe oben – integriert wäre der Gehäuseboden nicht mehr flach druckbar). `body_mount.stl` = Gehäuse + gekippte Schraubauflagen innen (Eintauchtiefe so berechnet, dass sie unten nicht aus dem Boden ragen). 2× M6 von innen. `MOUNT_TILT` positiv = Rückseite höher, Display steiler zum Fahrer (15° + 10° = 25°).
 
 ## 1. Ziel
 

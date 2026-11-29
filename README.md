@@ -55,9 +55,10 @@ Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/
 Gehäuse mit Profil-Mount, Deckplatte, Knopf und Passtest auf einer 256 × 256-Platte (X1/P1/A1), alles schon in
 Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
 
-**Optional: Mount für 40×40-Alu-Profil** – `stl/body_mount.stl` statt `body.stl`. Keil an der Rückseite
-(`MOUNT_TILT`, Standard 10° nach oben), Führungsrippe für Nut 8, 2× M6 in Nutensteine (Schraubenköpfe innen,
-Zylinderkopf M6 × 16–20). Ausgelegt für ein **waagerechtes** Profil; das USB-C-Kabel läuft unter dem Profil durch.
+**Optional: Mount für 40×40-Alu-Profil** – die Remote sitzt **oben auf einem waagerechten Profil**.
+`stl/body_mount.stl` (Gehäuse mit Schraubauflagen innen) + `stl/mount_adapter.stl` (Keil mit Rippe für Nut 8),
+verschraubt mit 2× M6 × 20–25 Zylinderkopf von innen durch Boden und Adapter in Nutensteine. Der Keil hebt die
+Rückseite um `MOUNT_TILT` = 10° an, das Display steht dann 25° zum Fahrer. Die Rückwand mit USB-C bleibt frei.
 
 ![Profil-Mount](docs/img/product_mount.png)
 

@@ -302,8 +302,8 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 78 × 88 mm, Höhe vorne 27 mm, hinten 51 mm. Links und rechts vom Knopf sitzen die beiden 12-mm-Taster; das SCAD prüft beim Rendern, ob sie unter die Deckplatte passen.</p>
     <div class="gallery">
       <figure>
-        <img src="img/product_mount.png" alt="Remote mit angeformtem Keil an einem 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
-        <figcaption>Optional: Mount für 40×40-Profil, Nut 8, 2× M6, 10° nach oben gekippt</figcaption>
+        <img src="img/product_mount.png" alt="Remote mit Keil-Adapter oben auf einem waagerechten 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
+        <figcaption>Optional: Keil-Adapter für 40×40-Profil unter dem Gehäuse, Nut 8, 2× M6, Display 25° zum Fahrer, USB-C hinten frei</figcaption>
       </figure>
       <figure>
         <img src="img/product_exploded.png" alt="Explosionsansicht mit Display-Inhalt, Tastern und ESP-Wiege" width="2000" height="1500" loading="lazy">
@@ -346,13 +346,13 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
             <tr><td>Taster 12 mm, Schließer, LED-Ring 3 V</td><td class="mono">2</td></tr>
             <tr><td>Widerstand 68 Ω (LED-Ringe)</td><td class="mono">2</td></tr>
             <tr><td>Gummifüße Ø 10 mm</td><td class="mono">4</td></tr>
-            <tr><td>Optional Profil-Mount: M6 × 16–20 Zylinderkopf + Nutenstein Nut 8</td><td class="mono">2</td></tr>
+            <tr><td>Optional Profil-Adapter: M6 × 20–25 Zylinderkopf + Nutenstein Nut 8</td><td class="mono">2</td></tr>
             <tr><td>Dupont-Kabel F/F</td><td class="mono">~10</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 66 Bauteil-Paare inklusive Profil-Mount, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
+    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 78 Bauteil-Paare inklusive Profil-Adapter, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
   </section>
 
   <section>
