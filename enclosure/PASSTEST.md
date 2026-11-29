@@ -13,6 +13,9 @@ Platine Richtung Knopf) oder angelötete Kabel. Gerade Dupont-Stecker stoßen in
 
 ## 2. Gedruckt
 
+Der Passtest liegt auch in `stl/headwind_remote_plate.3mf`. Für den ersten Druck in Bambu Studio die drei anderen
+Teile löschen (oder auf eine zweite Platte ziehen) und nur „Passtest“ drucken.
+
 `stl/fittest.stl` – ~12 g PETG, ca. 30–40 min. Gleiche Druckeinstellungen wie fürs echte Gehäuse
 (0,2 mm, 4 Perimeter), damit Toleranzen übertragbar sind. Keine Stützen.
 

@@ -174,20 +174,25 @@ module espPos() {   // ESP-Platine hinten mittig, USB-C zur Rückwand
 module body() {
     difference() {
         union() {
-            difference() {
-                intersection() { linear_extrude(H_BACK + 10) footprint(); belowTop(); }
-                // Innenraum
-                translate([0, 0, FLOOR]) linear_extrude(H_BACK + 20) footprint(WALL);
-            }
-            // Schraubdome: Kopfstück senkrecht zur Deckplatte, darunter senkrechte Säule bis zum Boden
-            // (Hull -> keine Überhänge)
+            // Wand und Schraubdome erst vereinen, dann EINMAL an der Deckplattenebene schneiden –
+            // zwei getrennte Schnitte erzeugen sonst nicht-mannigfaltige Kanten an der Oberkante.
             intersection() {
-                for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET]) hull() {
-                    lidFrame() translate([sx * (W/2 - BOSS_INSET), ly, -BOSS_TOP_L]) cylinder(d = BOSS_D, h = BOSS_TOP_L + 1);
-                    translate([sx * (W/2 - BOSS_INSET), ly * cos(ANGLE) + BOSS_TOP_L * sin(ANGLE), 0])
-                        cylinder(d = BOSS_D, h = H_FRONT + ly * sin(ANGLE) - BOSS_TOP_L * cos(ANGLE));
+                union() {
+                    difference() {
+                        linear_extrude(H_BACK + 10) footprint();
+                        translate([0, 0, FLOOR]) linear_extrude(H_BACK + 20) footprint(WALL);   // Innenraum
+                    }
+                    // Schraubdome: Kopfstück senkrecht zur Deckplatte, darunter senkrechte Säule bis zum Boden
+                    // (Hull -> keine Überhänge)
+                    intersection() {
+                        for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET]) hull() {
+                            lidFrame() translate([sx * (W/2 - BOSS_INSET), ly, -BOSS_TOP_L]) cylinder(d = BOSS_D, h = BOSS_TOP_L + 1);
+                            translate([sx * (W/2 - BOSS_INSET), ly * cos(ANGLE) + BOSS_TOP_L * sin(ANGLE), 0])
+                                cylinder(d = BOSS_D, h = H_FRONT + ly * sin(ANGLE) - BOSS_TOP_L * cos(ANGLE));
+                        }
+                        linear_extrude(H_BACK + 10) footprint(0.1);
+                    }
                 }
-                linear_extrude(H_BACK) footprint(0.1);
                 belowTop();
             }
             // ESP-Wiege: Auflageleisten + Seitenführung mit Schnapp-Nase
@@ -236,7 +241,7 @@ module lid() {
             // Zentrierrand
             difference() {
                 intersection() {
-                    lidFrame() translate([-W/2, 0, -LIP_H]) cube([W, L_LID, LIP_H]);
+                    lidFrame() translate([-W/2, 0, -LIP_H]) cube([W, L_LID, LIP_H + 0.01]);   // 0,01 mm in die Platte -> sauberer Übergang
                     difference() {
                         linear_extrude(H_BACK + 20) footprint(WALL + FIT);
                         linear_extrude(H_BACK + 20) footprint(WALL + FIT + 1.6);

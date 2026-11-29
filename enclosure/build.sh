@@ -28,4 +28,6 @@ openscad -D 'part="body_mount"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,55,
 wait
 # Digitaler Passtest: alle Bauteile gegeneinander
 ./check.py
+# Druckplatte für Bambu Studio (prüft auch, dass alle Netze geschlossen sind)
+./make_3mf.py
 echo "fertig: stl/ + $IMG/"

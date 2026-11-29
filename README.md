@@ -51,6 +51,10 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). **Vor dem Druck den Passtest machen:** [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
+**Druckfertig für Bambu Studio:** [`enclosure/stl/headwind_remote_plate.3mf`](enclosure/stl/headwind_remote_plate.3mf) –
+Gehäuse mit Profil-Mount, Deckplatte, Knopf und Passtest auf einer 256 × 256-Platte (X1/P1/A1), alles schon in
+Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
+
 **Optional: Mount für 40×40-Alu-Profil** – `stl/body_mount.stl` statt `body.stl`. Keil an der Rückseite
 (`MOUNT_TILT`, Standard 10° nach oben), Führungsrippe für Nut 8, 2× M6 in Nutensteine (Schraubenköpfe innen,
 Zylinderkopf M6 × 16–20). Ausgelegt für ein **waagerechtes** Profil; das USB-C-Kabel läuft unter dem Profil durch.
