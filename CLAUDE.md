@@ -24,6 +24,7 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - Firmware: `ui.cpp`/`encoder.cpp` gelöscht, neu `status_led.cpp`, U8g2 raus. Settings nur noch `ledBrightness`, `lastSpeed`, MAC.
 - **Zigbee: EP 5/6/8 entfernt** (Nummern der übrigen bleiben: 1–4, 7, 9, 10). Layout-Wechsel ⇒ `zb_storage` löschen + in Z2M neu anlernen.
 - Gehäuse: 90 × 66 mm, H_FRONT 28, Neigung 15°. Gravur 0,6 mm: Titel „FAN CONTROL“, Icons Wind / Kettenblatt+Pedale / Rennsitz, Labels. Einleger `lid_inlay` für Zweifarbdruck; 3MF `stl/fan_control_plate.3mf` legt Deckplatte als ein Objekt mit 2 Teilen an. ESP hinten rechts (`ESP_Y` 47), Profil-Konsole bleibt (`FLOOR_SCREWS` neu).
+- **Bambu-Projekt** `stl/fan_control_lid_2color.3mf` via `make_bambu_project.py`: User-Drucker **X2D 0.4** (2 Düsen: links Direct Drive, rechts Bowden). Bambu-CLI `--assemble` baut das Projekt, Skript patcht Teil-Extruder, Farben, `filament_map` 1/1 (PETG Basic X2D nur für DD-Düse), Düsen-Arrays + Plate-`filament_maps` (sonst bricht der Slice ab). System-Presets liegen in `~/Library/Application Support/BambuStudio/system/BBL`, X2D-G-Code in separaten „template“-Dateien. CLI-Grenzen: `--load-filament-ids` segfaultet, G-Code-Export mit Filamentwechsel scheitert → Prüfung nur bis „Slicing process finished“.
 - OLED-/Encoder-Notizen unten sind Historie.
 
 ## Entschieden in M1

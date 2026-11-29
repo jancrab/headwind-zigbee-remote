@@ -31,7 +31,8 @@
 ## Druck
 
 - **Deckplatte** mit der Sichtseite aufs Bett. Schrift und Icons sind 0,6 mm tief graviert (3 Layer).
-- **Zweifarbig (AMS):** In der 3MF ist die Deckplatte ein Objekt aus zwei Teilen. Dem Teil `lid_inlay` die zweite Farbe zuweisen, dann liegt die Schrift bündig in der Platte. Ohne AMS: Teil löschen, die Gravur bleibt vertieft (optional mit Farbe ausmalen).
+- **Zweifarbig, fertiges Bambu-Projekt:** `enclosure/stl/fan_control_lid_2color.3mf` in Bambu Studio öffnen. Drucker X2D 0.4, 0.20mm Standard, 2× PETG Basic, Textured PEI. Platte = Filament 1 (dunkel), Schrift/Icons = Filament 2 (hell). Beide liegen auf der linken Düse, also beide Spulen ins AMS der linken Seite, im Filament-Dialog die echten AMS-Slots zuordnen, slicen, drucken. Neu erzeugen mit `enclosure/make_bambu_project.py` (braucht Bambu Studio).
+- **Andere Drucker / ohne Projekt:** In `fan_control_plate.3mf` ist die Deckplatte ein Objekt aus zwei Teilen, dem Teil `lid_inlay` die zweite Farbe zuweisen. Ohne AMS: Teil löschen, die Gravur bleibt vertieft.
 - **Gehäuse** mit dem Boden aufs Bett, keine Stützen.
 
 ## Reihenfolge

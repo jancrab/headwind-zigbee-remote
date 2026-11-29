@@ -53,6 +53,8 @@ Pultgehäuse aus PETG (90 × 66 mm) in OpenSCAD: [`enclosure/headwind_remote.sca
 Deckplatte (2 Teile: Platte + Schrift für die 2. Farbe), Gehäuse, Gravur-Passtest und Profil-Konsole auf einer
 256 × 256-Platte (X1/P1/A1), alles schon in Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
 
+**Zweifarbige Deckplatte als Bambu-Projekt (X2D, 2× PETG, Farben zugewiesen):** [`enclosure/stl/fan_control_lid_2color.3mf`](enclosure/stl/fan_control_lid_2color.3mf), erzeugt mit `enclosure/make_bambu_project.py`.
+
 **Optional: Konsole für senkrechtes 40×40-Alu-Profil** – das Profil steht hinter der Remote.
 `stl/mount_bracket.stl` (Winkelkonsole: Platte mit Rippe für Nut 8, Ablage, Seitenrippen) + `stl/body_mount.stl`
 (Gehäuse mit 2 M4-Löchern im Boden). Konsole mit 2× M6 × 12–16 in Nutensteine (Köpfe von unten zugänglich),
