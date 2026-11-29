@@ -29,7 +29,7 @@ Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind�
 | Taste 2 (BEINE) | Kontakt → GND | GPIO22 |
 | LED Taste 1 / 2 | Anode über 68 Ω, Kathode → GND | GPIO2 / GPIO3 |
 
-Pinbelegung: siehe [`include/config.h`](include/config.h). Architektur: [`docs/architecture.md`](docs/architecture.md).
+Pinbelegung: siehe [`include/config.h`](include/config.h). **Verdrahtung, Schrauben, Reihenfolge:** [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md). Architektur: [`docs/architecture.md`](docs/architecture.md).
 
 ## Bedienung
 

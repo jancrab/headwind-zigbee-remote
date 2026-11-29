@@ -34,8 +34,8 @@ BOSS_INSET = 5.2;  // Bossmitte ab Außenkante
 BOSS_TOP_L = 14;   // Länge des schrägen Kopfstücks (Schraubtiefe)
 
 // ---------------- ESP32-C6 SuperMini ----------------
-ESP_W   = 18.0;
-ESP_L   = 22.6;
+ESP_W   = 18.1;    // gemessen
+ESP_L   = 26.1;    // gemessen (inkl. USB-C-Seite)
 ESP_PCB = 1.0;
 ESP_STANDOFF = 2.0;
 USB_W   = 12.5;    // Ausschnitt für Stecker-Overmold
@@ -48,9 +48,9 @@ USB_Z   = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC;
 // Gemessen 2026-11-29: Platine 34,2 × 47,3, Glas 37,2 × 34,4, Löcher außen 27,6 × 40,8
 OLED_PCB    = [34.2, 47.3];  // x, y (y entlang Neigung, Pins hinten)
 OLED_PCB_T  = 1.6;           // geschätzt
-OLED_GLASS  = [37.2, 34.4, 1.6];  // quer, steht seitlich über die Platine; Dicke geschätzt
+OLED_GLASS  = [37.3, 33.9, 1.45]; // Datenblatt: Bildschirm 33,9 × 37,3 × 1,45 (quer, steht seitlich über die Platine)
 OLED_GLASS_Y= (OLED_PCB[1] - OLED_GLASS[1]) / 2;  // mittig zwischen den Lochreihen (zu bestätigen)
-OLED_ACTIVE = [27.0, 27.0];  // 1,5" 128×128 ≈ 26,9 mm, mittig im Glas angenommen
+OLED_ACTIVE = [26.86, 26.86]; // Datenblatt: Anzeigefläche, mittig im Glas angenommen
 OLED_PCB_HOLE_D   = 2.6;               // Loch-Ø auf der Platine (zu bestätigen)
 OLED_HOLE_OUTER   = [27.6, 40.8];      // Lochabstand außen gemessen
 OLED_HOLE_SPACING = OLED_HOLE_OUTER - [OLED_PCB_HOLE_D, OLED_PCB_HOLE_D];
