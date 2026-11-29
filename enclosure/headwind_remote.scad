@@ -530,6 +530,23 @@ module fitShaft() {   // D-Wellen-Probe: gleiche Bohrung wie im Knopf
     }
 }
 
+module fitMaskDisp2D() {   // nur Display + LED-Fenster (Taster/Encoder sind bestätigt)
+    m = 3;
+    dw = max(OLED_PCB[0], OLED_GLASS[0]);
+    translate([-dw/2 - m, DISP_Y - m]) square([dw + 2*m, OLED_PCB[1] + 2*m]);
+    translate([LED_POS[0], LED_POS[1]]) circle(r = 4);
+    hull() { translate([LED_POS[0], LED_POS[1]]) circle(r = 2.5); translate([OLED_PCB[0]/2, LED_POS[1] - 6]) square([1, 12]); }
+}
+
+// Passtest 2: nur Display-Ausschnitt + ESP-Wiege
+module fittest2() {
+    lidFlat() intersection() {
+        lid();
+        lidFrame() translate([0, 0, -10]) linear_extrude(20) fitMaskDisp2D();
+    }
+    translate([30, -10, 0]) fitCradle();
+}
+
 module fittest() {
     fitLid();
     translate([W/2 + 20, -40, 0]) fitCradle();
@@ -540,6 +557,7 @@ if (part == "body" || part == "body_mount") bodyFull();
 else if (part == "lid")   // Sichtseite aufs Bett
     translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) lid();
 else if (part == "fittest") fittest();
+else if (part == "fittest2") fittest2();
 else if (part == "check") intersection() { comp(check_a); comp(check_b); }
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);

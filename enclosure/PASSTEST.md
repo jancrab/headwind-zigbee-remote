@@ -29,6 +29,13 @@ Drei Teile auf einer Platte:
 | ESP-Wiege mit Rückwand | Sitz des SuperMini, Schnappnasen, Lage und Größe des USB-C-Ausschnitts |
 | Ring mit D-Bohrung | Sitz des Knopfs auf der Encoder-Welle |
 
+### Passtest 2 (nur Display + ESP)
+
+Taster und Encoder sind seit dem ersten Druck bestätigt. `stl/fittest2.stl` enthält nur noch den Display-Ausschnitt
+(mit Datenblattmaßen: Glas 37,3 × 33,9 × 1,45, aktiv 26,86) und die ESP-Wiege (26,1 × 18,1) mit USB-C-Ausschnitt.
+
+![Passtest 2](../docs/img/render_fittest2.png)
+
 ## Checkliste
 
 - [ ] **Display:** Glas liegt in der Tasche, aktive Fläche sitzt mittig im Fenster, keine Pixel verdeckt
