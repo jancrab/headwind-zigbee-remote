@@ -47,6 +47,7 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - Noch geschätzt: Taster-Einbautiefe (25), KY-040-Welle (D 6/4,5, Länge 15), SuperMini-Dicke/USB-Höhe. Passtest `stl/fittest.stl` prüft das.
 - **Digitaler Passtest `enclosure/check.py`** (läuft in `build.sh`): alle Bauteil-Modelle paarweise geschnitten, Exit 1 bei Kollision. Daraus: OLED braucht **gewinkelte Stiftleiste** oder angelötete Kabel – gerade Dupont stößt in die Rückwand.
 - Produktbilder `docs/img/product_*.png` zeigen den echten UI-Inhalt aus `ui.cpp`.
+- **Optionaler Profil-Mount** (`part="body_mount"`, `MOUNT=true`): Keil an der Rückwand, `MOUNT_TILT` 10° (positiv = Front kippt hoch, Display schaut flacher nach oben; negativ = steiler zum Fahrer), Rippe für Nut 8, 2× M6 mit Kopfauflage innen. Annahme: 40×40 Nut 8, Profil **waagerecht** (Schrauben entlang der Nut), USB-C läuft unter dem Profil durch (~3,8 mm Luft, per check.py geprüft). Senkrechtes Profil bräuchte gedrehte Rippe + Winkel-USB-Kabel.
 
 ## 1. Ziel
 

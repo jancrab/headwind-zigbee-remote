@@ -7,7 +7,7 @@ Erwartete Berührungen (Teil liegt auf/in einem anderen) erzeugen ~0 mm³ und we
 import itertools, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-PARTS = ["body", "lid", "esp", "oled", "oledconn", "enc", "encconn", "btn", "knob"]
+PARTS = ["body", "lid", "esp", "oled", "oledconn", "enc", "encconn", "btn", "knob", "profile", "mountbolts", "usbplug"]
 LIMIT = 0.5      # mm³ – darunter: Berührung
 MIN_THICK = 0.1  # mm – mittlere Dicke 2V/A darunter: aufeinanderliegende Flächen, keine Kollision
 
@@ -29,7 +29,7 @@ def check(pair):
     a, b = pair
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, "x.stl")
-        r = subprocess.run(["openscad", "--backend=manifold", "-D", 'part="check"', "-D", f'check_a="{a}"',
+        r = subprocess.run(["openscad", "--backend=manifold", "-D", 'part="check"', "-D", "MOUNT=true", "-D", f'check_a="{a}"',
                             "-D", f'check_b="{b}"', "-o", out, "headwind_remote.scad"], capture_output=True, text=True)
         if not os.path.exists(out) or "empty" in r.stderr.lower():
             return a, b, 0.0, 0.0

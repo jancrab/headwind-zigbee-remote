@@ -7,7 +7,7 @@ IMG=../docs/img
 mkdir -p stl "$IMG"
 R=(--backend=manifold --render --colorscheme=Tomorrow)
 
-for p in body lid knob fittest; do
+for p in body body_mount lid knob fittest; do
   openscad -D "part=\"$p\"" --backend=manifold -o "stl/$p.stl" "$SCAD" &
 done
 openscad -D 'part="assembly"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,28,55,0,330,250 -o "$IMG/render_assembly.png" "$SCAD" &
@@ -22,6 +22,9 @@ openscad -D 'part="assembly"' "${P[@]}" --imgsize=2400,1800 --camera=0,45,30,52,
 openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,15,0,0,0 --viewall --autocenter -o "$IMG/product_top.png" "$SCAD" &
 openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,85,0,90,0 --viewall --autocenter -o "$IMG/product_side.png" "$SCAD" &
 openscad -D 'part="exploded"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,60,0,330,0 --viewall --autocenter -o "$IMG/product_exploded.png" "$SCAD" &
+openscad -D 'part="assembly_mount"' "${P[@]}" --imgsize=2400,1800 --camera=0,0,0,62,0,325,0 --viewall --autocenter -o "$IMG/product_mount.png" "$SCAD" &
+openscad -D 'part="installed"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,90,0,90,0 --viewall --autocenter -o "$IMG/product_mount_side.png" "$SCAD" &
+openscad -D 'part="body_mount"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,55,0,150,0 --viewall --autocenter -o "$IMG/product_mount_back.png" "$SCAD" &
 wait
 # Digitaler Passtest: alle Bauteile gegeneinander
 ./check.py

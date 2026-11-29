@@ -51,6 +51,12 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). **Vor dem Druck den Passtest machen:** [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
+**Optional: Mount für 40×40-Alu-Profil** – `stl/body_mount.stl` statt `body.stl`. Keil an der Rückseite
+(`MOUNT_TILT`, Standard 10° nach oben), Führungsrippe für Nut 8, 2× M6 in Nutensteine (Schraubenköpfe innen,
+Zylinderkopf M6 × 16–20). Ausgelegt für ein **waagerechtes** Profil; das USB-C-Kabel läuft unter dem Profil durch.
+
+![Profil-Mount](docs/img/product_mount.png)
+
 ## Build
 
 PlatformIO mit [pioarduino](https://github.com/pioarduino/platform-espressif32):
