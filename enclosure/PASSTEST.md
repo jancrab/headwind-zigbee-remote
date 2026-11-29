@@ -26,7 +26,7 @@ Drei Teile auf einer Platte:
 | Teil | Prüft |
 |---|---|
 | Deckplatten-Ausschnitt (Sichtseite liegt unten) | Display-Fenster, Glastasche, M2-Löcher, Encoder-Loch M7, 2× Taster 12 mm, LED-Fenster, Abstände zueinander |
-| ESP-Wiege mit Rückwand | Sitz des SuperMini, Schnappnasen, Lage und Größe des USB-C-Ausschnitts |
+| ESP-Wiege mit Seitenwand | Sitz des SuperMini, Klemmdom (M3 × 5 + Scheibe Ø 9), Lage und Größe des USB-C-Ausschnitts |
 | Ring mit D-Bohrung | Sitz des Knopfs auf der Encoder-Welle |
 
 ### Passtest 2 (nur Display + ESP)
@@ -42,7 +42,7 @@ Taster und Encoder sind seit dem ersten Druck bestätigt. `stl/fittest2.stl` ent
 - [ ] **Display-Löcher:** M2-Schrauben treffen die Löcher der Platine
 - [ ] **Encoder:** Gewinde geht durch, Mutter lässt sich von oben anziehen
 - [ ] **Taster:** gehen durch, Mutter passt darunter, Abstand zum Knopf reicht für die Finger (Knopf 30 mm Ø)
-- [ ] **ESP:** rastet ein, sitzt fest, USB-C-Stecker geht ganz rein
+- [ ] **ESP:** liegt zwischen den Leisten, Klemmschraube hält ihn, USB-C-Stecker geht ganz rein
 - [ ] **Knopf-Welle:** D-Ring sitzt stramm, aber ohne Gewalt
 
 ## Wenn etwas nicht passt

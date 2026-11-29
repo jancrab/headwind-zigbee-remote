@@ -43,6 +43,7 @@ USB_H   = 7.0;
 USB_ZC  = 1.6;     // Buchsenmitte über PCB-Oberseite
 ESP_Y   = 55;      // ESP liegt an der rechten Seitenwand, USB-C zeigt nach rechts (Rückseite frei für Profil-Mount)
 USB_Z   = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC;
+ESP_CLAMP_Y = -2.6;  // Klemmschraube hinter dem Platinenende (lokal, Platine beginnt bei 0)
 
 // ---------------- OLED 1,5" SH1107 (I2C, 4 Pin) ----------------
 // Gemessen 2026-11-29: Platine 34,2 × 47,3, Glas 37,2 × 34,4, Löcher außen 27,6 × 40,8
@@ -214,11 +215,12 @@ module body() {
                 }
                 belowTop();
             }
-            // ESP-Wiege: Auflageleisten + Seitenführung mit Schnapp-Nase
+            // ESP-Wiege: Auflageleisten + Seitenführung + Klemmdom
             espCradle();
         }
         // Pilotbohrungen
         lidFrame() bossPositions() translate([0, 0, -12]) cylinder(d = SCREW_PILOT, h = 13);
+        espClampHole();
         // USB-C
         translate([W/2 - WALL/2, ESP_Y, USB_Z])
             rotate([0, 90, 0]) roundedRect([USB_H, USB_W], 2, WALL + 2, center = true);
@@ -236,11 +238,16 @@ module espCradle() {
         // Seitenführung
         for (x = [-rail - 0.2, ESP_W + 0.2])
             translate([x, 0, -ESP_STANDOFF]) cube([rail, ESP_L, ESP_STANDOFF + ESP_PCB + 1.2]);
-        // Schnapp-Nasen über der PCB
-        for (x = [-0.6, ESP_W - 0.4]) translate([x, ESP_L/2 - 3, ESP_PCB + 0.15]) cube([1.0, 6, 1.0]);
-        // vorderer Anschlag
-        translate([-rail - 0.2, -2, -ESP_STANDOFF]) cube([ESP_W + 2*rail + 0.4, 2, ESP_STANDOFF + 1]);
+        // Klemmdom hinter dem Platinenende (statt Schnapp-Nasen): M3 × 5 + Scheibe DIN 9021 (Ø 9 × 0,8)
+        // drückt aufs Platinenende, Dom ist an der Platinenkante abgeflacht = Anschlag
+        intersection() {
+            translate([ESP_W/2, ESP_CLAMP_Y, -ESP_STANDOFF - 1]) cylinder(d = 7.5, h = ESP_STANDOFF + ESP_PCB + 1);   // 1 mm in den Boden
+            translate([-10, -20, -ESP_STANDOFF - 2]) cube([ESP_W + 20, 20 - 0.2, 10]);
+        }
     }
+}
+module espClampHole() {
+    espPos() translate([ESP_W/2, ESP_CLAMP_Y, -ESP_STANDOFF - FLOOR + 0.6]) cylinder(d = SCREW_PILOT, h = 10);
 }
 
 module roundedRect(size, r, h, center = false) {
@@ -342,6 +349,8 @@ module espDummy() {
         color("silver") translate([ESP_W/2 - 4.5, ESP_L - 7, ESP_PCB]) cube([9, 7.5, 3.2]);
         color("#333") translate([ESP_W/2 - 3.5, 5, ESP_PCB]) cube([7, 7, 1]);
         color("white") translate([3, 3, ESP_PCB]) cube([1.6, 1.6, 0.8]);
+        // Klemmschraube M3 × 5 mit Scheibe Ø 9
+        color("silver") translate([ESP_W/2, ESP_CLAMP_Y, ESP_PCB]) { cylinder(d = 9, h = 0.8); cylinder(d = 5.5, h = 0.8 + 2.4); }
     }
 }
 
@@ -513,10 +522,10 @@ module fitLid() {
 
 module fitCradle() {   // Seitenwand-Ausschnitt mit USB-C + ESP-Wiege, Boden aufs Bett
     h = USB_Z + USB_H / 2 + 4;
-    x0 = W/2 - WALL - ESP_L - 5;
+    x0 = W/2 - WALL - ESP_L - 9;   // inkl. Klemmdom hinter der Platine
     translate([-x0, -(ESP_Y - ESP_W/2 - 6), 0]) intersection() {
         body();
-        translate([x0, ESP_Y - ESP_W/2 - 6, -1]) cube([ESP_L + WALL + 6, ESP_W + 12, h + 1]);
+        translate([x0, ESP_Y - ESP_W/2 - 6, -1]) cube([ESP_L + WALL + 10, ESP_W + 12, h + 1]);
     }
 }
 
