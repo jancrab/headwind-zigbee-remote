@@ -25,7 +25,7 @@ Drei Teile auf einer Platte:
 
 | Teil | Prüft |
 |---|---|
-| Deckplatten-Ausschnitt (Sichtseite liegt unten) | Display-Fenster, Glastasche, M2-Löcher, Encoder-Loch M7, 2× Taster 12 mm, LED-Fenster, Abstände zueinander |
+| Deckplatten-Ausschnitt (Sichtseite liegt unten) | Display-Fenster, Glastasche, Zentrierstifte, Encoder-Loch M7, 2× Taster 12 mm, LED-Fenster, Abstände zueinander |
 | ESP-Wiege mit Seitenwand | Sitz des SuperMini, Klemmdom (M3 × 5 + Scheibe Ø 9), Lage und Größe des USB-C-Ausschnitts |
 | Ring mit D-Bohrung | Sitz des Knopfs auf der Encoder-Welle |
 
@@ -39,7 +39,7 @@ Taster und Encoder sind seit dem ersten Druck bestätigt. `stl/fittest2.stl` ent
 ## Checkliste
 
 - [ ] **Display:** Glas liegt in der Tasche, aktive Fläche sitzt mittig im Fenster, keine Pixel verdeckt
-- [ ] **Display-Löcher:** M2-Schrauben treffen die Löcher der Platine
+- [ ] **Zentrierstifte (Ø 2,2):** gehen ohne Druck durch die Platinenlöcher, Platine liegt plan auf den Ringen
 - [ ] **Encoder:** Gewinde geht durch, Mutter lässt sich von oben anziehen
 - [ ] **Taster:** gehen durch, Mutter passt darunter, Abstand zum Knopf reicht für die Finger (Knopf 30 mm Ø)
 - [ ] **ESP:** liegt zwischen den Leisten, Klemmschraube hält ihn, USB-C-Stecker geht ganz rein
@@ -52,7 +52,7 @@ Maß nehmen und mir schicken (oder selbst oben in `headwind_remote.scad` ändern
 | Problem | Parameter |
 |---|---|
 | Fenster versetzt / zu klein | `OLED_GLASS_Y`, `OLED_ACTIVE`, `OLED_GLASS` |
-| Löcher treffen nicht | `OLED_HOLES`, `OLED_PCB` |
+| Stifte treffen nicht / zu dick | `OLED_HOLE_OUTER`, `OLED_PCB_HOLE_D` (Stift = Loch − 0,4) |
 | Encoder / Taster zu eng | `ENC_HOLE`, `BTN_HOLE` |
 | Taster zu nah am Knopf | `BTN_X` (ggf. `W` mit erhöhen, SCAD prüft per assert) |
 | ESP wackelt / klemmt | `ESP_W`, `ESP_L`, `ESP_PCB` |

@@ -58,7 +58,8 @@ OLED_HOLE_SPACING = OLED_HOLE_OUTER - [OLED_PCB_HOLE_D, OLED_PCB_HOLE_D];
 OLED_HOLE_INSET   = (OLED_PCB - OLED_HOLE_SPACING) / 2;
 OLED_HOLES  = [for (ix = [0, 1], iy = [0, 1])
                [OLED_HOLE_INSET[0] + ix * OLED_HOLE_SPACING[0], OLED_HOLE_INSET[1] + iy * OLED_HOLE_SPACING[1]]];
-OLED_HOLE_D = 1.8;           // Pilot im Abstandshalter (M2 selbstschneidend)
+OLED_PIN_D  = OLED_PCB_HOLE_D - 0.4;  // Zentrierstift durch die Platinenlöcher, Display wird mit Heißkleber fixiert
+OLED_PIN_OVER = 1.2;         // Stift steht so weit über die Platinenrückseite (Kleberpunkt hält daran)
 OLED_STANDOFF_D = 3.6;
 // Abstandshalter dürfen nicht unter dem Glas liegen
 assert(OLED_HOLES[0][1] + OLED_STANDOFF_D/2 <= OLED_GLASS_Y + 0.05,
@@ -275,9 +276,15 @@ module lid() {
                 }
                 lidFrame() bossPositions() translate([0, 0, -LIP_H - 1]) cylinder(d = BOSS_D + 1.0, h = LIP_H + 1);
             }
-            // OLED-Abstandshalter (Glas liegt an der Platte an)
-            lidFrame() oledPos() for (h = OLED_HOLES)
-                translate([h[0], h[1], -OLED_STANDOFF]) cylinder(d = OLED_STANDOFF_D, h = OLED_STANDOFF + 0.01);
+            // OLED-Abstandshalter (Glas liegt an der Platte an) + Zentrierstifte durch die Platinenlöcher
+            lidFrame() oledPos() for (h = OLED_HOLES) translate([h[0], h[1], 0]) {
+                translate([0, 0, -OLED_STANDOFF]) cylinder(d = OLED_STANDOFF_D, h = OLED_STANDOFF + 0.01);
+                pl = OLED_PCB_T + OLED_PIN_OVER;
+                translate([0, 0, -OLED_STANDOFF - pl]) {
+                    translate([0, 0, 0.4]) cylinder(d = OLED_PIN_D, h = pl - 0.4 + 0.01);
+                    cylinder(d1 = OLED_PIN_D - 0.8, d2 = OLED_PIN_D, h = 0.4);   // Fase zum Einfädeln
+                }
+            }
         }
         lidFrame() {
             // Displayfenster mit 45°-Fase nach außen
@@ -290,7 +297,6 @@ module lid() {
                 // Tasche für das Glas
                 translate([0, 0, -0.01]) roundedRect([OLED_GLASS[0] + 0.6, OLED_GLASS[1] + 0.6], 0.5, OLED_POCKET + 0.01);
             }
-            oledPos() for (h = OLED_HOLES) translate([h[0], h[1], -OLED_GLASS[2] - 0.1]) cylinder(d = OLED_HOLE_D, h = OLED_STANDOFF + 0.1 + LID_T - 0.8);
             // Encoder
             translate([0, ENC_Y, -5]) cylinder(d = ENC_HOLE, h = 10);
             // LED-Lichtfenster
@@ -356,7 +362,10 @@ module espDummy() {
 
 module oledDummy() {
     lidFrame() oledPos() translate([0, 0, OLED_POCKET - OLED_GLASS[2]]) {
-        color("#0b3d2e") translate([0, 0, -OLED_PCB_T]) cube([OLED_PCB[0], OLED_PCB[1], OLED_PCB_T]);
+        color("#0b3d2e") translate([0, 0, -OLED_PCB_T]) difference() {
+            cube([OLED_PCB[0], OLED_PCB[1], OLED_PCB_T]);
+            for (h = OLED_HOLES) translate([h[0], h[1], -1]) cylinder(d = OLED_PCB_HOLE_D, h = OLED_PCB_T + 2);
+        }
         color("#111") translate([(OLED_PCB[0] - OLED_GLASS[0])/2, OLED_GLASS_Y, 0]) cube(OLED_GLASS);
         // Bildschirminhalt wie in src/ui.cpp (Hauptansicht), 128×128 px auf die Pixelfläche skaliert
         color("white") translate([OLED_PCB[0]/2, OLED_GLASS_Y + OLED_GLASS[1]/2, OLED_GLASS[2]])

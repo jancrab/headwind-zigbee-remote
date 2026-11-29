@@ -25,7 +25,6 @@ Litze 0,14–0,25 mm², zwischen Deckplatte und Boden 10–12 cm Länge lassen, 
 |---|---|---|
 | 4 | M3 × 12 Senkkopf, selbstschneidend (oder Blechschraube 3 × 12) | Deckplatte → Gehäusedome |
 | 1 | M3 × 5 + Scheibe DIN 9021 (Ø 9 × 0,8) | ESP-Klemmung: Dom hinter dem Platinenende, Scheibe drückt aufs Platinenende |
-| 4 | M2 × 4 selbstschneidend (Kunststoff-Schraube) | OLED-Platine → Deckplatte; **max. 4 mm**, sonst kommt die Spitze vorne durch |
 | – | Muttern liegen bei | Encoder (M7) und Taster (12 mm) von unten an der Deckplatte |
 | 2 | M4 × 12 + Mutter | nur mit Profil-Konsole: Gehäuseboden → Ablage |
 | 2 | M6 × 12–16 + Nutenstein Nut 8 | nur mit Profil-Konsole: Konsole → 40×40-Profil |
@@ -35,7 +34,7 @@ Litze 0,14–0,25 mm², zwischen Deckplatte und Boden 10–12 cm Länge lassen, 
 1. **Deckplatte bestücken** (liegt mit der Sichtseite nach unten):
    - Taster von vorn einstecken, Mutter von hinten anziehen.
    - Encoder von hinten durch das 7-mm-Loch stecken, Scheibe und Mutter von vorn, Verdrehnase ggf. abkneifen.
-   - OLED mit dem Glas voraus in die Tasche legen und mit 4× M2 × 4 festschrauben. Mit Gefühl anziehen, denn das Glas liegt direkt auf.
+   - OLED mit dem Glas voraus auf die 4 Zentrierstifte setzen, bis das Glas in der Tasche liegt. Pro Stift einen Punkt Heißkleber auf Stiftspitze und Platine, nicht aufs Glas oder Flexkabel. Lösen lässt er sich mit Isopropanol.
 2. **Verdrahten** nach dem Schema oben. Vorher am offenen Aufbau flashen und testen.
 3. **ESP** zwischen die Seitenleisten legen, mit der USB-C-Buchse in den Ausschnitt der rechten Wand schieben und hinten mit M3 × 5 + großer Scheibe festklemmen. Die Litzen dabei nicht unter die Scheibe legen.
 4. Kabel ordnen, damit nichts über dem ESP liegt. Dann die **Deckplatte** aufsetzen und mit 4× M3 × 12 verschrauben.
