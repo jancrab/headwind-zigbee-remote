@@ -63,6 +63,7 @@ OLED_STANDOFF_D = 3.6;
 // Abstandshalter dürfen nicht unter dem Glas liegen
 assert(OLED_HOLES[0][1] + OLED_STANDOFF_D/2 <= OLED_GLASS_Y + 0.05,
        "OLED-Abstandshalter kollidieren mit dem Glas – OLED_STANDOFF_D oder Glaslage prüfen");
+OLED_POCKET_EXTRA = [2.5, 1.2];  // Passtest 2026-11-29: Tasche lang +2,5 / kurz +1,2 größer nötig
 OLED_POCKET = 0.8;           // Glas sitzt so tief in einer Tasche der Deckplatte
 OLED_STANDOFF = OLED_GLASS[2] - OLED_POCKET;
 
@@ -77,7 +78,7 @@ ENC_SHAFT_L= 15.0;   // ab Gewindeschulter
 // ---------------- Layout auf der Deckplatte (lokale Koordinaten) ----------------
 L_LID   = D / cos(ANGLE);
 ENC_Y   = 17;   // weit vorne, damit der Knopf das Display nicht verdeckt
-DISP_Y  = L_LID - WALL - 2 - OLED_PCB[1];   // vordere PCB-Kante
+DISP_Y  = L_LID - WALL - 3 - OLED_PCB[1];   // vordere PCB-Kante (3 mm Luft hinten, sonst stößt die Platinenhinterkante an den Zentrierrand)
 LED_POS = [27, L_LID - 14];                  // kleines Lichtfenster für die RGB-LED (hinten rechts)
 LED_D   = 3.0;
 
@@ -294,7 +295,7 @@ module lid() {
                     translate([0, 0, 1.21]) roundedRect(OLED_ACTIVE + [3.4, 3.4], 1, 0.01);
                 }
                 // Tasche für das Glas
-                translate([0, 0, -0.01]) roundedRect([OLED_GLASS[0] + 0.6, OLED_GLASS[1] + 0.6], 0.5, OLED_POCKET + 0.01);
+                translate([0, 0, -0.01]) roundedRect([OLED_GLASS[0] + 0.6 + OLED_POCKET_EXTRA[0], OLED_GLASS[1] + 0.6 + OLED_POCKET_EXTRA[1]], 0.5, OLED_POCKET + 0.01);
             }
             // Encoder
             translate([0, ENC_Y, -5]) cylinder(d = ENC_HOLE, h = 10);
@@ -360,7 +361,7 @@ module espDummy() {
 }
 
 module oledDummy() {
-    lidFrame() oledPos() translate([0, 0, OLED_POCKET - OLED_GLASS[2]]) {
+    lidFrame() oledPos() translate([0, 0, OLED_POCKET - OLED_GLASS[2] - 0.05]) {   // 0,05 Luft: Glas liegt am Taschenboden an, sonst meldet check.py die Anlagefläche
         color("#0b3d2e") translate([0, 0, -OLED_PCB_T]) difference() {
             cube([OLED_PCB[0], OLED_PCB[1], OLED_PCB_T]);
             for (h = OLED_HOLES) translate([h[0], h[1], -1]) cylinder(d = OLED_PCB_HOLE_D, h = OLED_PCB_T + 2);
