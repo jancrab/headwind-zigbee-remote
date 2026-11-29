@@ -1,5 +1,17 @@
 # Passtest
 
+## 1. Digital (vor jedem Druck)
+
+`./check.py` schneidet jedes Bauteil-Modell mit jedem anderen (Gehäuse, Deckplatte, ESP, OLED, Encoder,
+Taster, Knopf, Stecker-Sperrvolumen) und meldet Überlappungen > 0,5 mm³ mit > 0,1 mm mittlerer Dicke.
+Läuft auch am Ende von `build.sh`. Stand: 36 Paare, 0 Kollisionen.
+
+**Ergebnis daraus:** Das OLED braucht eine **gewinkelte Stiftleiste** (Stecker zeigt flach unter der
+Platine Richtung Knopf) oder angelötete Kabel. Gerade Dupont-Stecker stoßen in die Rückwand
+(`OLED_CONN = "straight"` in der SCAD zeigt das).
+
+## 2. Gedruckt
+
 `stl/fittest.stl` – ~12 g PETG, ca. 30–40 min. Gleiche Druckeinstellungen wie fürs echte Gehäuse
 (0,2 mm, 4 Perimeter), damit Toleranzen übertragbar sind. Keine Stützen.
 

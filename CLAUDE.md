@@ -45,6 +45,8 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - OLED **gemessen**: Platine 34,2 × 47,3, Glas 37,2 × 34,4 (quer, steht seitlich über), Löcher außen 27,6 × 40,8. Annahmen dazu: Loch-Ø 2,6, Glas mittig zwischen den Lochreihen, Glasdicke 1,6, Pixelfläche mittig.
 - Dadurch Gehäuse 78 × 88 mm, vorne 27 / hinten ~51 mm, Encoder/Taster bei `ENC_Y` 17 (Display sonst vom Knopf verdeckt).
 - Noch geschätzt: Taster-Einbautiefe (25), KY-040-Welle (D 6/4,5, Länge 15), SuperMini-Dicke/USB-Höhe. Passtest `stl/fittest.stl` prüft das.
+- **Digitaler Passtest `enclosure/check.py`** (läuft in `build.sh`): alle Bauteil-Modelle paarweise geschnitten, Exit 1 bei Kollision. Daraus: OLED braucht **gewinkelte Stiftleiste** oder angelötete Kabel – gerade Dupont stößt in die Rückwand.
+- Produktbilder `docs/img/product_*.png` zeigen den echten UI-Inhalt aus `ui.cpp`.
 
 ## 1. Ziel
 

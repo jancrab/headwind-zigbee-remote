@@ -126,7 +126,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <span class="chip warn">Zusatztasten noch nicht auf Hardware</span>
       </div>
     </div>
-    <img src="img/render_assembly.png" alt="3D-Render des Gehäuses: hellgrauer Pultkörper, orange Deckplatte mit 1,5-Zoll-OLED-Fenster und schwarzem Drehknopf vorne" width="1600" height="1200">
+    <img src="img/product_hero.png" alt="Produktbild: orange Deckplatte mit OLED (42 %, SITZ AN, BEINE AUS), schwarzer Drehknopf, zwei Metalltaster, einer mit leuchtendem blauem Ring" width="2400" height="1800">
   </header>
 
   <section>
@@ -302,6 +302,14 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 78 × 88 mm, Höhe vorne 27 mm, hinten 51 mm. Links und rechts vom Knopf sitzen die beiden 12-mm-Taster; das SCAD prüft beim Rendern, ob sie unter die Deckplatte passen.</p>
     <div class="gallery">
       <figure>
+        <img src="img/product_exploded.png" alt="Explosionsansicht mit Display-Inhalt, Tastern und ESP-Wiege" width="2000" height="1500" loading="lazy">
+        <figcaption>Explosionsansicht</figcaption>
+      </figure>
+      <figure>
+        <img src="img/product_side.png" alt="Seitenansicht: 15 Grad geneigte Deckplatte, Knopf vorne" width="2000" height="1500" loading="lazy">
+        <figcaption>Seitenansicht, 15° Neigung</figcaption>
+      </figure>
+      <figure>
         <img src="img/render_exploded.png" alt="Explosionsansicht: Body mit ESP32-Wiege, darüber Deckplatte mit Display und Encoder" width="1600" height="1200" loading="lazy">
         <figcaption>Explosionsansicht mit Bauteil-Dummies</figcaption>
       </figure>
@@ -339,7 +347,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         </table>
       </div>
     </div>
-    <p class="note">Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
+    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 36 Bauteil-Paare, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
   </section>
 
   <section>

@@ -16,4 +16,13 @@ openscad -D 'part="body"'     "${R[@]}" --imgsize=1200,900  --camera=0,42,20,50,
 openscad -D 'part="lid"'      "${R[@]}" --imgsize=1200,900  --camera=0,0,0,35,0,20,0 --viewall --autocenter -o "$IMG/render_lid_bottom.png" "$SCAD" &
 openscad -D 'part="fittest"'  "${R[@]}" --imgsize=1200,900  --camera=0,0,0,40,0,25,0 --viewall --autocenter -o "$IMG/render_fittest.png" "$SCAD" &
 wait
+# Produktbilder (dunkler Hintergrund, echter Display-Inhalt)
+P=(--backend=manifold --render --colorscheme="Tomorrow Night")
+openscad -D 'part="assembly"' "${P[@]}" --imgsize=2400,1800 --camera=0,45,30,52,0,335,215 -o "$IMG/product_hero.png" "$SCAD" &
+openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,15,0,0,0 --viewall --autocenter -o "$IMG/product_top.png" "$SCAD" &
+openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,85,0,90,0 --viewall --autocenter -o "$IMG/product_side.png" "$SCAD" &
+openscad -D 'part="exploded"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,60,0,330,0 --viewall --autocenter -o "$IMG/product_exploded.png" "$SCAD" &
+wait
+# Digitaler Passtest: alle Bauteile gegeneinander
+./check.py
 echo "fertig: stl/ + $IMG/"

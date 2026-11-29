@@ -277,14 +277,35 @@ module oledDummy() {
     lidFrame() oledPos() translate([0, 0, OLED_POCKET - OLED_GLASS[2]]) {
         color("#0b3d2e") translate([0, 0, -OLED_PCB_T]) cube([OLED_PCB[0], OLED_PCB[1], OLED_PCB_T]);
         color("#111") translate([(OLED_PCB[0] - OLED_GLASS[0])/2, OLED_GLASS_Y, 0]) cube(OLED_GLASS);
-        // "Pixel": Anzeige 42 %
-        color("white") translate([OLED_PCB[0]/2, OLED_GLASS_Y + OLED_GLASS[1]/2, OLED_GLASS[2]]) {
-            translate([-10, -2, 0]) cube([7, 14, 0.05]);
-            translate([-1.5, -2, 0]) cube([7, 14, 0.05]);
-            translate([-13.5, -11, 0]) cube([27, 3, 0.05]);
-            translate([-13.5, 11, 0]) cube([16, 1.2, 0.05]);
-        }
+        // Bildschirminhalt wie in src/ui.cpp (Hauptansicht), 128×128 px auf die Pixelfläche skaliert
+        color("white") translate([OLED_PCB[0]/2, OLED_GLASS_Y + OLED_GLASS[1]/2, OLED_GLASS[2]])
+            linear_extrude(0.05) oledScreen2D();
     }
+}
+
+// ---- Bildschirm (2D, Pixelkoordinaten wie U8g2: x nach rechts, y nach unten) ----
+UI_FONT   = "Liberation Sans:style=Bold";
+UI_FONT_N = "Liberation Sans";
+function PXK() = OLED_ACTIVE[0] / 128;
+function P(x, y) = [-OLED_ACTIVE[0]/2 + x * PXK(), OLED_ACTIVE[1]/2 - y * PXK()];  // oben = hinten
+module pxText(t, x, y, h, align = "left", font = UI_FONT_N) {
+    translate(P(x, y)) text(t, size = h * PXK(), font = font, halign = align, valign = "baseline");
+}
+module pxBox(x, y, w, h) { translate(P(x, y + h)) square([w * PXK(), h * PXK()]); }
+module pxFrame(x, y, w, h, t = 1) { difference() { pxBox(x, y, w, h); pxBox(x + t, y + t, w - 2*t, h - 2*t); } }
+module oledScreen2D() {
+    pxText("verbunden", 0, 10, 7.5);
+    difference() { pxBox(112, 0, 16, 12); pxText("ZB", 114, 9.5, 7.5, font = UI_FONT); }
+    pxBox(0, 13, 128, 1);
+    pxText("42", 56, 68, 40, "center", UI_FONT);
+    pxText("%", 88, 68, 11, font = UI_FONT);
+    pxText("Ist 42%", 0, 88, 7.5);
+    pxText("MANUELL", 128, 88, 7.5, "right");
+    pxFrame(0, 96, 128, 12);
+    pxBox(2, 98, 52, 8);
+    difference() { pxBox(0, 112, 62, 16); pxText("SITZ AN", 31, 123.5, 7.5, "center", UI_FONT); }
+    pxFrame(66, 112, 62, 16);
+    pxText("BEINE AUS", 97, 123.5, 7.5, "center", UI_FONT);
 }
 
 module encDummy() {
@@ -306,11 +327,48 @@ module auxBtnDummy() {
         color("silver") translate([0, 0, -4]) cylinder(d = BTN_NUT_D - 1, h = 2, $fn = 6);
         color("silver") translate([0, 0, LID_T]) cylinder(d = BTN_BEZEL_D, h = 1.6);
         color("#d9d9d9") translate([0, 0, LID_T + 1.6]) cylinder(d = 9, h = 1.2);
-        color(sx < 0 ? "#3fa9ff" : "#3fa9ff") translate([0, 0, LID_T + 1.6]) difference() {
+        color(sx < 0 ? "#3fa9ff" : "#7a7f86") translate([0, 0, LID_T + 1.6]) difference() {
             cylinder(d = 11, h = 1.0); translate([0, 0, -0.1]) cylinder(d = 9.6, h = 1.2);
         }
     }
 }
+
+// Sperrvolumen für Stiftleisten + Dupont-Stecker (gerade Leiste, Stecker senkrecht zur Platine)
+DUPONT_L = 14;   // Steckergehäuse
+PIN_L    = 6;    // Stift über Kunststoff
+// OLED-Anschluss: "angled" = gewinkelte Stiftleiste, Dupont liegt flach unter der Platine Richtung Knopf
+//                 "solder" = Kabel direkt angelötet
+//                 "straight" = gerade Leiste + Dupont (passt NICHT: stößt in die Rückwand)
+OLED_CONN = "angled";
+module oledConnDummy() {
+    lidFrame() oledPos() translate([OLED_PCB[0]/2 - 5.5, OLED_PCB[1] - 3.5, OLED_POCKET - OLED_GLASS[2] - OLED_PCB_T]) color("#222") {
+        if (OLED_CONN == "straight")
+            translate([0, 0, -(2.5 + PIN_L + DUPONT_L)]) cube([11, 2.6, 2.5 + PIN_L + DUPONT_L]);
+        else if (OLED_CONN == "angled")   // Winkel unter der Platine, Stecker zeigt nach vorne
+            translate([0, 2.6 - (2.5 + PIN_L + DUPONT_L), -2.6]) cube([11, 2.5 + PIN_L + DUPONT_L, 2.6]);
+        else                              // angelötete Kabel, kurz abgewinkelt
+            translate([0, -6, -3]) cube([11, 8.6, 3]);
+    }
+}
+module encConnDummy() {    // 5-polige Winkelleiste am PCB-Ende, parallel zur Platine
+    lidFrame() translate([0, ENC_Y, 0])
+        color("#222") translate([-6.5, -10 + ENC_PCB[1], -ENC_BODY[2] - ENC_PCB[2] - 2.6]) cube([13, 2.5 + PIN_L + DUPONT_L, 2.6]);
+}
+
+// Einzelteile für die Kollisionsprüfung (check.py)
+module comp(name) {
+    if (name == "body") body();
+    else if (name == "lid") lid();
+    else if (name == "esp") espDummy();
+    else if (name == "oled") oledDummy();
+    else if (name == "oledconn") oledConnDummy();
+    else if (name == "enc") encDummy();
+    else if (name == "encconn") encConnDummy();
+    else if (name == "btn") auxBtnDummy();
+    else if (name == "knob") knobPlaced();
+}
+check_a = "body";
+check_b = "lid";
 
 PETG = "#e8e8ea";
 PETG_ACCENT = "#ff6a13";
@@ -323,6 +381,8 @@ module assembly(explode = 0) {
         oledDummy();
         encDummy();
         auxBtnDummy();
+        oledConnDummy();
+        encConnDummy();
         knobPlaced(explode * 0.6);
     }
 }
@@ -381,6 +441,7 @@ if (part == "body") body();
 else if (part == "lid")   // Sichtseite aufs Bett
     translate([0, 0, LID_T]) rotate([180, 0, 0]) rotate([-ANGLE, 0, 0]) translate([0, 0, -H_FRONT]) lid();
 else if (part == "fittest") fittest();
+else if (part == "check") intersection() { comp(check_a); comp(check_b); }
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);
 else assembly(0);
