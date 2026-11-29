@@ -52,13 +52,14 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). **Vor dem Druck den Passtest machen:** [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
 **Druckfertig für Bambu Studio:** [`enclosure/stl/headwind_remote_plate.3mf`](enclosure/stl/headwind_remote_plate.3mf) –
-Gehäuse mit Profil-Mount, Deckplatte, Knopf und Passtest auf einer 256 × 256-Platte (X1/P1/A1), alles schon in
+Gehäuse, Deckplatte, Knopf, Passtest und Profil-Konsole auf einer 256 × 256-Platte (X1/P1/A1), alles schon in
 Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
 
-**Optional: Mount für 40×40-Alu-Profil** – die Remote sitzt **oben auf einem waagerechten Profil**.
-`stl/body_mount.stl` (Gehäuse mit Schraubauflagen innen) + `stl/mount_adapter.stl` (Keil mit Rippe für Nut 8),
-verschraubt mit 2× M6 × 20–25 Zylinderkopf von innen durch Boden und Adapter in Nutensteine. Der Keil hebt die
-Rückseite um `MOUNT_TILT` = 10° an, das Display steht dann 25° zum Fahrer. Die Rückwand mit USB-C bleibt frei.
+**Optional: Konsole für senkrechtes 40×40-Alu-Profil** – das Profil steht hinter der Remote.
+`stl/mount_bracket.stl` (Winkelkonsole: Platte mit Rippe für Nut 8, Ablage, Seitenrippen) + `stl/body_mount.stl`
+(Gehäuse mit 2 M4-Löchern im Boden). Konsole mit 2× M6 × 12–16 in Nutensteine (Köpfe von unten zugänglich),
+Remote mit 2× M4 × 12 von innen in Muttern unter der Ablage. Die Rückseite der Remote ist um `MOUNT_TILT` = 10°
+angehoben, das Display steht 25° zum Fahrer. **USB-C sitzt an der rechten Seitenwand.**
 
 ![Profil-Mount](docs/img/product_mount.png)
 

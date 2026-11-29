@@ -302,8 +302,8 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 78 × 88 mm, Höhe vorne 27 mm, hinten 51 mm. Links und rechts vom Knopf sitzen die beiden 12-mm-Taster; das SCAD prüft beim Rendern, ob sie unter die Deckplatte passen.</p>
     <div class="gallery">
       <figure>
-        <img src="img/product_mount.png" alt="Remote mit Keil-Adapter oben auf einem waagerechten 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
-        <figcaption>Optional: Keil-Adapter für 40×40-Profil unter dem Gehäuse, Nut 8, 2× M6, Display 25° zum Fahrer, USB-C hinten frei</figcaption>
+        <img src="img/product_mount.png" alt="Remote auf einer Winkelkonsole an einem senkrechten 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
+        <figcaption>Optional: Winkelkonsole für senkrechtes 40×40-Profil hinter der Remote, Nut 8, 2× M6, Display 25° zum Fahrer, USB-C rechts</figcaption>
       </figure>
       <figure>
         <img src="img/product_exploded.png" alt="Explosionsansicht mit Display-Inhalt, Tastern und ESP-Wiege" width="2000" height="1500" loading="lazy">
@@ -319,7 +319,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
       </figure>
       <figure>
         <img src="img/render_body.png" alt="Body von hinten oben: Schraubdome in den Ecken, USB-C-Ausschnitt in der Rückwand" width="1200" height="900" loading="lazy">
-        <figcaption>Body: Dome mit senkrechter Säule bis zum Boden, USB-C hinten</figcaption>
+        <figcaption>Body: Dome mit senkrechter Säule bis zum Boden, USB-C an der rechten Seitenwand</figcaption>
       </figure>
       <figure>
         <img src="img/render_lid_bottom.png" alt="Deckplatte von unten: Zentrierrand, Glastasche mit Abstandshaltern, Encoder- und LED-Bohrung" width="1200" height="900" loading="lazy">
@@ -346,13 +346,13 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
             <tr><td>Taster 12 mm, Schließer, LED-Ring 3 V</td><td class="mono">2</td></tr>
             <tr><td>Widerstand 68 Ω (LED-Ringe)</td><td class="mono">2</td></tr>
             <tr><td>Gummifüße Ø 10 mm</td><td class="mono">4</td></tr>
-            <tr><td>Optional Profil-Adapter: M6 × 20–25 Zylinderkopf + Nutenstein Nut 8</td><td class="mono">2</td></tr>
+            <tr><td>Optional Profil-Konsole: 2× M6 × 12–16 + Nutenstein Nut 8, 2× M4 × 12 + Mutter</td><td class="mono">2</td></tr>
             <tr><td>Dupont-Kabel F/F</td><td class="mono">~10</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 78 Bauteil-Paare inklusive Profil-Adapter, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
+    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 78 Bauteil-Paare inklusive Profil-Konsole, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
   </section>
 
   <section>

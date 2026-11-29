@@ -41,6 +41,8 @@ ESP_STANDOFF = 2.0;
 USB_W   = 12.5;    // Ausschnitt für Stecker-Overmold
 USB_H   = 7.0;
 USB_ZC  = 1.6;     // Buchsenmitte über PCB-Oberseite
+ESP_Y   = 55;      // ESP liegt an der rechten Seitenwand, USB-C zeigt nach rechts (Rückseite frei für Profil-Mount)
+USB_Z   = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC;
 
 // ---------------- OLED 1,5" SH1107 (I2C, 4 Pin) ----------------
 // Gemessen 2026-11-29: Platine 34,2 × 47,3, Glas 37,2 × 34,4, Löcher außen 27,6 × 40,8
@@ -92,24 +94,31 @@ echo(str("Zusatztaster: Bauraum ", _btn_room, " mm, benötigt ", BTN_BODY_L, " m
 assert(_btn_room > BTN_BODY_L + 1, "Zusatztaster passen nicht unter die Deckplatte – H_FRONT erhöhen");
 assert(BTN_X + BTN_NUT_D/2 < W/2 - WALL - FIT - 1.6, "Taster-Mutter kollidiert mit dem Zentrierrand – W erhöhen");
 
-// ---------------- Optional: Mount für 40×40-Alu-Profil (Unterseite) ----------------
-// Die Remote sitzt OBEN auf einem waagerechten Profil (läuft links-rechts, Nut oben).
-// Separater Keil-Adapter zwischen Gehäuseboden und Profil, 2× M6 von innen durch Boden + Adapter
-// in Nutensteine. Rückwand mit USB-C bleibt frei.
-// part="body_mount" (Gehäuse mit Schraubauflagen), "mount_adapter", "assembly_mount", "installed".
+// ---------------- Optional: Konsole für senkrechtes 40×40-Alu-Profil ----------------
+// Profil steht senkrecht HINTER der Remote (Nut zeigt zur Remote). Separate Winkelkonsole:
+// senkrechte Platte mit Rippe + 2× M6 in Nutensteine, Ablage unter der Remote, 2× M4 von innen
+// durch den Gehäuseboden in Muttern unter der Ablage. USB-C ist an der rechten Seitenwand.
+// part="body_mount" (Gehäuse mit M4-Löchern), "mount_bracket", "assembly_mount", "installed".
 MOUNT        = false;
-MOUNT_TILT   = 10;     // Neigung des Keils (°). Positiv = Rückseite höher -> Display steiler zum Fahrer
-PROFILE      = 40;     // Profilquerschnitt
-SLOT_W       = 8;      // Nutbreite (Nut 8)
+MOUNT_TILT   = 10;     // Rückseite der Remote höher (°) -> Display 15° + 10° = 25° zum Fahrer
+PROFILE      = 40;
+SLOT_W       = 8;      // Nut 8
 MOUNT_RIB_H  = 2.0;    // Führungsrippe in der Nut
-MOUNT_W      = 60;     // Adapterlänge entlang des Profils (x)
-MOUNT_DEPTH  = 50;     // Adaptertiefe quer zum Profil (y), Profil 40 + Rand
-MOUNT_Y      = 44;     // Lage der Profilmitte unter dem Gehäuse (y, Front = 0)
-MOUNT_T_MIN  = 4;      // Adapterdicke an der dünnen Kante
+MOUNT_GAP    = 3;      // Abstand Rückwand -> Konsolenplatte
+PLATE_W      = 40;     // Plattenbreite = Profilbreite
+PLATE_T      = 6;      // Plattenstärke
+PLATE_H      = 75;     // Plattenhöhe unter der Ablage
+SHELF_T      = 6;      // Ablagestärke
+SHELF_Y0     = 28;     // Ablage beginnt hier (y, Front = 0) und reicht bis zur Platte
+SHELF_W      = 56;
+GUSSET_T     = 5;      // Seitenrippen
 MOUNT_BOLT_D = 6.6;    // M6 Durchgang
-MOUNT_BOLT_SPACING = 30;  // Abstand der zwei Schrauben entlang der Nut
+MOUNT_BOLT_Z = [-22, -60];  // Lage der M6 auf der Platte (unter der Ablage, entlang der Nut)
 MOUNT_HEAD_D = 10.5;   // Zylinderkopf M6
-MOUNT_SEAT_L = 3;      // Auflage innen für den Schraubenkopf (senkrecht zur Schraube)
+FLOOR_SCREWS = [[-16, 40], [4, 74]];  // M4 durch den Gehäuseboden (x, y)
+M4_D         = 4.5;
+M4_NUT_AF    = 7.0;    // Schlüsselweite M4-Mutter
+M4_NUT_H     = 3.4;
 
 // ---------------- Knopf ----------------
 KNOB_D = 30;
@@ -120,47 +129,41 @@ KNOB_HOLE = KNOB_H - 4;   // D-Loch-Tiefe (Welle sitzt auf, Mulde bleibt geschlo
 function topZ(y) = H_FRONT + y * tan(ANGLE);
 H_BACK = topZ(D);
 
-mount_on = MOUNT || part == "body_mount" || part == "mount_adapter" || part == "assembly_mount" || part == "installed";
-// Keilfläche: dünn vorne, dick hinten (bei positivem MOUNT_TILT). Dicke an der Profilmitte:
-M_TC   = MOUNT_T_MIN + (MOUNT_DEPTH / 2) * tan(abs(MOUNT_TILT));
-M_FACE = MOUNT_DEPTH / cos(MOUNT_TILT);
-// Lokales System auf der Profilfläche: x entlang Profil, z = Normale nach außen (unten)
-module mountFrame() {
-    a = MOUNT_TILT;
-    multmatrix([[1, 0, 0, 0],
-                [0, -cos(a), -sin(a), MOUNT_Y],
-                [0,  sin(a), -cos(a), -M_TC],
-                [0, 0, 0, 1]]) children();
-}
-module mountBoltPos() { for (sx = [-1, 1]) mountFrame() translate([sx * MOUNT_BOLT_SPACING / 2, 0, 0]) children(); }
-// Abstand Profilfläche -> Oberseite Gehäuseboden entlang der Schraubachse
-function mountFloorDist() = (M_TC + FLOOR) / cos(MOUNT_TILT);
+mount_on = MOUNT || part == "body_mount" || part == "mount_bracket" || part == "assembly_mount" || part == "installed";
+// Plattenkoordinaten: Ursprung hinter der unteren Rückwandkante, um -MOUNT_TILT gedreht, damit
+// lokal z in Einbaulage senkrecht ist und lokal y waagerecht zum Profil zeigt.
+module plateFrame() { translate([0, D + MOUNT_GAP, 0]) rotate([-MOUNT_TILT, 0, 0]) children(); }
 
-module mountAdapter() {   // in Einbaulage: Oberseite = Gehäuseboden (z = 0)
+module mountBracket() {   // in Gehäusekoordinaten, alles unterhalb von z = 0
+    assert(MOUNT_TILT >= 0, "Konsole: negative Neigung würde die Platte in die Rückwand kippen");
     difference() {
         union() {
-            hull() {
-                translate([-MOUNT_W/2, MOUNT_Y - MOUNT_DEPTH/2, -0.01]) cube([MOUNT_W, MOUNT_DEPTH, 0.01]);
-                mountFrame() translate([-MOUNT_W/2, -M_FACE/2, -0.01]) cube([MOUNT_W, M_FACE, 0.01]);
+            // Ablage unter dem Boden bis zur Platte
+            translate([-SHELF_W/2, SHELF_Y0, -SHELF_T]) cube([SHELF_W, D + MOUNT_GAP - SHELF_Y0 + 0.01, SHELF_T]);
+            // Platte am Profil
+            plateFrame() translate([-PLATE_W/2, 0, -PLATE_H]) cube([PLATE_W, PLATE_T, PLATE_H]);
+            // Führungsrippe in der senkrechten Nut
+            plateFrame() translate([-(SLOT_W - 0.5)/2, PLATE_T - 0.01, -PLATE_H]) cube([SLOT_W - 0.5, MOUNT_RIB_H + 0.01, PLATE_H]);
+            // Seitenrippen Ablage <-> Platte; Mitte bleibt frei für Inbus von unten
+            for (sx = [-1, 1]) hull() {
+                translate([sx * (SHELF_W/2 - GUSSET_T/2) - GUSSET_T/2, D - 35, -SHELF_T]) cube([GUSSET_T, 35 + MOUNT_GAP, SHELF_T]);
+                plateFrame() translate([sx * (PLATE_W/2 - GUSSET_T/2) - GUSSET_T/2, 0, -PLATE_H]) cube([GUSSET_T, PLATE_T, PLATE_H]);
             }
-            // Führungsrippe für die Profilnut
-            mountFrame() translate([-MOUNT_W/2, -(SLOT_W - 0.5)/2, -0.01]) cube([MOUNT_W, SLOT_W - 0.5, MOUNT_RIB_H + 0.01]);
         }
-        mountHoles();
+        // M6 durch Platte + Rippe
+        for (z = MOUNT_BOLT_Z) plateFrame() translate([0, -1, z]) rotate([-90, 0, 0]) cylinder(d = MOUNT_BOLT_D, h = PLATE_T + MOUNT_RIB_H + 2);
+        // M4 durch die Ablage, Muttertasche unten
+        for (p = FLOOR_SCREWS) translate([p[0], p[1], 0]) {
+            translate([0, 0, -SHELF_T - 1]) cylinder(d = M4_D, h = SHELF_T + 2);
+            translate([0, 0, -SHELF_T - 0.01]) cylinder(d = M4_NUT_AF / cos(30) + 0.4, h = M4_NUT_H, $fn = 6);
+        }
     }
 }
-module mountSeats() {     // Auflagen im Gehäuse, Oberseite senkrecht zur Schraube
-    t = mountFloorDist();
-    // Eintauchtiefe in den Boden so, dass die gekippte Auflage unten nicht aus dem Boden ragt
-    dip = FLOOR - (MOUNT_HEAD_D + 3) / 2 * tan(abs(MOUNT_TILT)) - 0.3;
-    assert(dip > 0.3, "Schraubauflage: Boden zu dünn für diese Neigung – FLOOR erhöhen oder MOUNT_TILT verringern");
-    mountBoltPos() translate([0, 0, -(t - dip)]) rotate([180, 0, 0]) cylinder(d = MOUNT_HEAD_D + 3, h = MOUNT_SEAT_L + dip);
-}
-module mountHoles() {
-    mountBoltPos() translate([0, 0, MOUNT_RIB_H + 1]) rotate([180, 0, 0]) cylinder(d = MOUNT_BOLT_D, h = 80);
-}
 module bodyFull() {
-    if (mount_on) difference() { union() { body(); mountSeats(); } mountHoles(); }
+    if (mount_on) difference() {
+        body();
+        for (p = FLOOR_SCREWS) translate([p[0], p[1], -1]) cylinder(d = M4_D, h = FLOOR + 2);
+    }
     else body();
 }
 
@@ -181,8 +184,9 @@ module bossPositions() {
         translate([sx * (W/2 - BOSS_INSET), ly, 0]) children();
 }
 
-module espPos() {   // ESP-Platine hinten mittig, USB-C zur Rückwand
-    translate([-ESP_W/2, D - WALL - ESP_L, FLOOR + ESP_STANDOFF]) children();
+module espPos() {   // ESP-Platine an der rechten Seitenwand, USB-C zeigt nach rechts (+x)
+    // lokal: x = Platinenbreite, y = Länge mit USB-C am Ende y = ESP_L
+    translate([W/2 - WALL - ESP_L, ESP_Y + ESP_W/2, FLOOR + ESP_STANDOFF]) rotate([0, 0, -90]) children();
 }
 
 // ---------------- Body ----------------
@@ -216,8 +220,8 @@ module body() {
         // Pilotbohrungen
         lidFrame() bossPositions() translate([0, 0, -12]) cylinder(d = SCREW_PILOT, h = 13);
         // USB-C
-        translate([0, D - WALL/2, FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC])
-            rotate([90, 0, 0]) roundedRect([USB_W, USB_H], 2, WALL + 2, center = true);
+        translate([W/2 - WALL/2, ESP_Y, USB_Z])
+            rotate([0, 90, 0]) roundedRect([USB_H, USB_W], 2, WALL + 2, center = true);
         // Gummifüße Ø10 × 0,8
         for (sx = [-1, 1], y = [10, D - 10])
             translate([sx * (W/2 - 10), y, -0.01]) cylinder(d = 10.4, h = 0.8);
@@ -423,23 +427,25 @@ module encConnDummy() {    // 5-polige Winkelleiste am PCB-Ende, parallel zur Pl
         color("#222") translate([-6.5, -10 + ENC_PCB[1], -ENC_BODY[2] - ENC_PCB[2] - 2.6]) cube([13, 2.5 + PIN_L + DUPONT_L, 2.6]);
 }
 
-module profileDummy() {   // 40×40-Profil, waagerecht entlang x, Nut oben zur Remote
-    mountFrame() color("#9aa3ab") difference() {
-        translate([-150/2, -PROFILE/2, 0]) cube([150, PROFILE, PROFILE]);
-        translate([-150/2 - 1, -SLOT_W/2, -0.01]) cube([152, SLOT_W, MOUNT_RIB_H + 2]);   // Nut
+module profileDummy() {   // senkrechtes 40×40-Profil hinter der Konsole, Nut zur Remote
+    plateFrame() color("#9aa3ab") difference() {
+        translate([-PROFILE/2, PLATE_T, -PLATE_H - 80]) cube([PROFILE, PROFILE, PLATE_H + 200]);
+        translate([-SLOT_W/2, PLATE_T - 0.01, -PLATE_H - 81]) cube([SLOT_W, MOUNT_RIB_H + 2, PLATE_H + 202]);   // Nut
     }
 }
 module mountBoltDummy() {
-    t = mountFloorDist();
-    mountBoltPos() color("#555") {
-        translate([0, 0, -(t + MOUNT_SEAT_L)]) rotate([180, 0, 0]) cylinder(d = MOUNT_HEAD_D, h = 6);   // Kopf
-        // Schaft bis in die Nutöffnung (dahinter sitzt der Nutenstein im hohlen Nutkanal)
-        translate([0, 0, MOUNT_RIB_H + 1.5]) rotate([180, 0, 0]) cylinder(d = 5.8, h = t + MOUNT_SEAT_L + MOUNT_RIB_H + 1.5);
+    color("#555") {
+        // M6: Kopf vor der Platte, Schaft bis in die Nutöffnung
+        for (z = MOUNT_BOLT_Z) plateFrame() translate([0, 0, z]) {
+            translate([0, -6, 0]) rotate([-90, 0, 0]) cylinder(d = MOUNT_HEAD_D, h = 6);
+            rotate([-90, 0, 0]) cylinder(d = 5.8, h = PLATE_T + MOUNT_RIB_H + 1.5);
+        }
+        // M4: Kopf innen auf dem Boden
+        for (p = FLOOR_SCREWS) translate([p[0], p[1], FLOOR]) cylinder(d = 7, h = 4);
     }
 }
-module usbPlugDummy() {    // USB-C-Stecker mit Knickschutz, gerade nach hinten
-    translate([0, D, FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC]) color("#222")
-        translate([-6, 0, -3.25]) cube([12, 35, 6.5]);
+module usbPlugDummy() {    // USB-C-Stecker mit Knickschutz, gerade nach rechts
+    translate([W/2, ESP_Y, USB_Z]) color("#222") translate([0, -6, -3.25]) cube([35, 12, 6.5]);
 }
 
 // Einzelteile für die Kollisionsprüfung (check.py)
@@ -454,7 +460,7 @@ module comp(name) {
     else if (name == "btn") auxBtnDummy();
     else if (name == "knob") knobPlaced();
     else if (name == "profile") { if (mount_on) profileDummy(); }
-    else if (name == "adapter") { if (mount_on) mountAdapter(); }
+    else if (name == "bracket") { if (mount_on) mountBracket(); }
     else if (name == "mountbolts") { if (mount_on) mountBoltDummy(); }
     else if (name == "usbplug") usbPlugDummy();
 }
@@ -466,7 +472,7 @@ PETG_ACCENT = "#ff6a13";
 
 module assembly(explode = 0) {
     color(PETG) bodyFull();
-    if (mount_on) { color(PETG_ACCENT) mountAdapter(); profileDummy(); }
+    if (mount_on) { color(PETG_ACCENT) mountBracket(); profileDummy(); }
     espDummy();
     translate([0, 0, explode]) {
         color(PETG_ACCENT) lid();
@@ -505,11 +511,12 @@ module fitLid() {
     }
 }
 
-module fitCradle() {   // Rückwand-Ausschnitt mit USB-C + ESP-Wiege, Boden aufs Bett
-    h = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC + USB_H / 2 + 4;
-    translate([0, -(D - WALL - ESP_L - 5), 0]) intersection() {
+module fitCradle() {   // Seitenwand-Ausschnitt mit USB-C + ESP-Wiege, Boden aufs Bett
+    h = USB_Z + USB_H / 2 + 4;
+    x0 = W/2 - WALL - ESP_L - 5;
+    translate([-x0, -(ESP_Y - ESP_W/2 - 6), 0]) intersection() {
         body();
-        translate([-ESP_W/2 - 6, D - WALL - ESP_L - 5, -1]) cube([ESP_W + 12, ESP_L + WALL + 6, h + 1]);
+        translate([x0, ESP_Y - ESP_W/2 - 6, -1]) cube([ESP_L + WALL + 6, ESP_W + 12, h + 1]);
     }
 }
 
@@ -537,6 +544,6 @@ else if (part == "check") intersection() { comp(check_a); comp(check_b); }
 else if (part == "knob") knob();   // Unterseite (D-Loch) aufs Bett, keine Stützen
 else if (part == "exploded") assembly(35);
 else if (part == "assembly_mount") assembly(0);
-else if (part == "installed") rotate([MOUNT_TILT, 0, 0]) assembly(0);   // wie montiert: Profiloberseite waagerecht
-else if (part == "mount_adapter") rotate([180, 0, 0]) mountAdapter();     // Gehäuseseite aufs Bett, Rippe oben
+else if (part == "installed") rotate([MOUNT_TILT, 0, 0]) assembly(0);   // wie montiert: Profil senkrecht
+else if (part == "mount_bracket") rotate([180, 0, 0]) mountBracket();     // Ablage-Oberseite aufs Bett
 else assembly(0);
