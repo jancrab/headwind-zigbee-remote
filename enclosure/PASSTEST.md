@@ -52,7 +52,7 @@ Maß nehmen und mir schicken (oder selbst oben in `headwind_remote.scad` ändern
 | Problem | Parameter |
 |---|---|
 | Fenster versetzt / zu klein | `OLED_GLASS_Y`, `OLED_ACTIVE`, `OLED_GLASS` |
-| Stifte treffen nicht / zu dick | `OLED_HOLE_OUTER`, `OLED_PCB_HOLE_D` (Stift = Loch − 0,4) |
+| Stifte treffen nicht / zu dick | `OLED_HOLE_SPACING` (Mitte–Mitte), `OLED_PCB_HOLE_D` (Stift = Loch − 0,4) |
 | Encoder / Taster zu eng | `ENC_HOLE`, `BTN_HOLE` |
 | Taster zu nah am Knopf | `BTN_X` (ggf. `W` mit erhöhen, SCAD prüft per assert) |
 | ESP wackelt / klemmt | `ESP_W`, `ESP_L`, `ESP_PCB` |

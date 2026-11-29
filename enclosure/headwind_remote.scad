@@ -53,8 +53,7 @@ OLED_GLASS  = [37.3, 33.9, 1.45]; // Datenblatt: Bildschirm 33,9 × 37,3 × 1,45
 OLED_GLASS_Y= (OLED_PCB[1] - OLED_GLASS[1]) / 2;  // mittig zwischen den Lochreihen (zu bestätigen)
 OLED_ACTIVE = [26.86, 26.86]; // Datenblatt: Anzeigefläche, mittig im Glas angenommen
 OLED_PCB_HOLE_D   = 2.6;               // Loch-Ø auf der Platine (zu bestätigen)
-OLED_HOLE_OUTER   = [27.6, 40.8];      // Lochabstand außen gemessen
-OLED_HOLE_SPACING = OLED_HOLE_OUTER - [OLED_PCB_HOLE_D, OLED_PCB_HOLE_D];
+OLED_HOLE_SPACING = [28.2, 40.1];      // Lochabstand Mitte–Mitte gemessen (2026-11-29), quer × entlang Pins
 OLED_HOLE_INSET   = (OLED_PCB - OLED_HOLE_SPACING) / 2;
 OLED_HOLES  = [for (ix = [0, 1], iy = [0, 1])
                [OLED_HOLE_INSET[0] + ix * OLED_HOLE_SPACING[0], OLED_HOLE_INSET[1] + iy * OLED_HOLE_SPACING[1]]];
