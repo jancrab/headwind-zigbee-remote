@@ -13,25 +13,17 @@
 // Vermeiden: Strapping 4/5/8/9/15, USB 12/13, UART0 16/17
 // (Namen bewusst != Core-Makros wie PIN_RGB_LED)
 // ---------------------------------------------------------------------------
-constexpr uint8_t PIN_I2C_SDA = 6;
-constexpr uint8_t PIN_I2C_SCL = 7;
-
-constexpr uint8_t PIN_ENC_CLK = 18;  // A
-constexpr uint8_t PIN_ENC_DT  = 19;  // B
-constexpr uint8_t PIN_ENC_SW  = 20;
+// 3 Taster gegen GND (interne Pull-ups), je mit LED (5-V-Typ mit eingebautem Vorwiderstand, direkt am GPIO)
+// Taste "HEADWIND" steuert den Lüfter direkt per BLE, die anderen beiden gehen über Home Assistant.
+constexpr uint8_t PIN_HW_BTN = 20;   // auch Boot-Taste: 3 s Kopplung, 10 s Factory-Reset
+constexpr int8_t  PIN_HW_LED = 18;   // -1 = keine LED
 
 constexpr uint8_t PIN_LED_RGB = 8;   // onboard WS2812 (Strapping-Pin, nur Ausgang)
 
-// Zusatztasten für weitere Lüfter (Taster gegen GND, interne Pull-ups)
-// LEDs (z. B. LED-Ring im Taster, 3-V-Version + 68 Ohm) optional: -1 = keine LED
+// Zusatztasten für weitere Lüfter – aux1 = SEAT, aux2 = FEET (Reihenfolge = HA-Blueprint "aux1"/"aux2")
 constexpr uint8_t AUX_COUNT = 2;
 constexpr uint8_t PIN_AUX_BTN[AUX_COUNT] = {21, 22};
 constexpr int8_t  PIN_AUX_LED[AUX_COUNT] = {2, 3};
-// Anzeige-Namen auf dem Display (max. 6 Zeichen). Was geschaltet wird, legt HA fest.
-constexpr const char *AUX_LABEL[AUX_COUNT] = {"SITZ", "BEINE"};
-
-// KY-040: Flanken pro Rastung (EC11 meist 4)
-constexpr uint8_t ENC_STEPS_PER_DETENT = 4;
 
 // ---------------------------------------------------------------------------
 // Headwind BLE
@@ -61,9 +53,9 @@ constexpr uint8_t  PAIR_SCAN_BURSTS         = 8;      // ~1 min Kopplungsfenster
 constexpr uint32_t RECONNECT_BACKOFF_MIN_MS = 1000;
 constexpr uint32_t RECONNECT_BACKOFF_MAX_MS = 60000;
 constexpr uint32_t RSSI_POLL_MS             = 10000;
-constexpr uint32_t SPEED_SEND_INTERVAL_MS   = 100;    // max. BLE-Write-Rate vom Encoder
-constexpr uint32_t SPEED_REPORT_DEBOUNCE_MS = 300;    // Encoder-Ruhe vor Zigbee-Report
-constexpr uint32_t ENCODER_HOLD_SYNC_MS     = 1500;   // so lange gewinnt der Encoder ggü. Notify
+constexpr uint32_t SPEED_SEND_INTERVAL_MS   = 100;    // max. BLE-Write-Rate
+constexpr uint32_t LOCAL_HOLD_SYNC_MS       = 1500;   // so lange gewinnt ein lokaler Befehl ggü. Notify
+constexpr uint8_t  HW_SPEED_STEP            = 25;     // Doppelklick Headwind-Taste: 25/50/75/100
 constexpr uint32_t RSSI_REPORT_MS           = 60000;
 
 // BLE-Verbindungsparameter nach dem Connect (Einheiten laut BLE-Spec)
@@ -75,7 +67,7 @@ constexpr uint16_t BLE_SUPERVISION_TO  = 400;
 // BLE-Connect/Scan erst starten, wenn Zigbee im Netz ist (Initiating + Rejoin blockieren sich)
 constexpr uint32_t ZB_STARTUP_GRACE_MS = 20000;
 
-constexpr uint32_t AUX_HOLD_MS            = 800;   // langer Druck Zusatztaste
+constexpr uint32_t AUX_HOLD_MS            = 800;   // langer Druck (alle Tasten)
 constexpr uint32_t AUX_CLICK_MS           = 250;   // Doppelklick-Fenster = Verzögerung des Kurzdrucks
 constexpr uint32_t AUX_PENDING_TIMEOUT_MS = 3000;  // ohne HA-Bestätigung zurück auf alten Zustand
 
@@ -97,13 +89,12 @@ constexpr uint8_t EP_FAN          = 2;   // On/Off
 constexpr uint8_t EP_CONNECTED    = 3;   // Binary Input (verbunden) + Binary Output (neu koppeln)
 constexpr uint8_t EP_REPAIR       = 3;
 constexpr uint8_t EP_MODE         = 4;   // Multistate Input
-constexpr uint8_t EP_ENC_ACCEL    = 5;   // Analog Output (Konfig)
-constexpr uint8_t EP_DISP_BRIGHT  = 6;   // Analog Output (Konfig)
+// EP 5, 6, 8 (Encoder/Display) entfallen seit dem Redesign ohne Display. Nummern bewusst behalten,
+// damit Converter/Blueprint gleich bleiben – Layout-Wechsel braucht trotzdem zb_storage löschen + neu anlernen.
 constexpr uint8_t EP_LED_BRIGHT   = 7;   // Analog Output (Konfig)
-constexpr uint8_t EP_DISP_TIMEOUT = 8;   // Analog Output (Konfig)
 // Zusatztasten: Multistate Input = Tastenaktion, Multistate Output = Lüfterstatus von HA (0/1)
 constexpr uint8_t EP_AUX[AUX_COUNT] = {9, 10};
-constexpr uint8_t ZB_EP_COUNT = 10;
+constexpr uint8_t ZB_EP_COUNT = 7;
 static_assert(ZB_EP_COUNT <= 10, "ZBOSS erlaubt max. 10 Endpoints");
 
 // Werte des Multistate-Inputs der Zusatztasten (müssen zum Z2M-Converter passen)

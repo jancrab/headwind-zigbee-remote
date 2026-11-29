@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Druckplatte als 3MF für Bambu Studio (und jeden anderen Slicer) aus den STLs bauen.
 
-  ./make_3mf.py            -> stl/headwind_remote_plate.3mf
+  ./make_3mf.py            -> stl/fan_control_plate.3mf
 
 Alle Teile liegen bereits in Druckorientierung (z = 0) und werden nebeneinander auf eine
 256 × 256-Platte (X1/P1/A1) gelegt. Nur Standard-3MF, keine Slicer-Profile: Material (PETG)
@@ -12,10 +12,11 @@ import os, re, sys, zipfile
 BED = 256.0
 MARGIN, GAP = 12.0, 10.0
 
-# (STL-Name, Objektname im Slicer) – Reihen von links nach rechts, oben nach unten
+# (STL-Namen, Objektname im Slicer) – Reihen von links nach rechts, oben nach unten.
+# Mehrere STLs = ein Objekt mit mehreren Teilen (z. B. Deckplatte + Einleger für die 2. Farbe).
 LAYOUT = [
-    [("body_mount", "Gehäuse (mit M4-Löchern für Profil-Konsole)"), ("lid", "Deckplatte"), ("knob", "Knopf")],
-    [("fittest", "Passtest (zuerst einzeln drucken)"), ("mount_bracket", "Profil-Konsole (optional)")],
+    [(["lid", "lid_inlay"], "Deckplatte + Schrift (Teil 2 = 2. Farbe)"), (["body_mount"], "Gehäuse (mit M4-Löchern für Profil-Konsole)")],
+    [(["fittest", "fittest_inlay"], "Passtest Gravur (optional)"), (["mount_bracket"], "Profil-Konsole (optional)")],
 ]
 
 
@@ -68,19 +69,29 @@ def main():
     oid = 0
     for row in LAYOUT:
         x, row_depth = MARGIN, 0.0
-        for stl, name in row:
-            verts, tris = read_stl(f"stl/{stl}.stl")
-            check_manifold(name, tris)
-            (x0, y0, z0), (x1, y1, z1) = bbox(verts)
-            oid += 1
-            # Objekt im eigenen Koordinatensystem, Verschiebung über das Build-Item
+        for stls, name in row:
+            meshes = []
+            for stl in stls:
+                verts, tris = read_stl(f"stl/{stl}.stl")
+                check_manifold(f"{name} / {stl}", tris)
+                meshes.append((stl, verts, tris))
+            (x0, y0, z0), (x1, y1, z1) = bbox([v for _, vs, _ in meshes for v in vs])
             tx, ty, tz = x - x0, y - y0, -z0
-            v = "".join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in verts)
-            t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in tris)
-            objects.append(f'<object id="{oid}" type="model" name="{esc(name)}"><mesh><vertices>{v}</vertices>'
-                           f'<triangles>{t}</triangles></mesh></object>')
+            ids = []
+            for stl, verts, tris in meshes:
+                oid += 1
+                ids.append(oid)
+                v = "".join(f'<vertex x="{a:.5f}" y="{b:.5f}" z="{c:.5f}"/>' for a, b, c in verts)
+                t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in tris)
+                part = name if len(meshes) == 1 else f"{name} – {stl}"
+                objects.append(f'<object id="{oid}" type="model" name="{esc(part)}"><mesh><vertices>{v}</vertices>'
+                               f'<triangles>{t}</triangles></mesh></object>')
+            if len(ids) > 1:   # Baugruppe: ein Objekt, mehrere Teile (Slicer weist pro Teil ein Filament zu)
+                oid += 1
+                comps = "".join(f'<component objectid="{i}"/>' for i in ids)
+                objects.append(f'<object id="{oid}" type="model" name="{esc(name)}"><components>{comps}</components></object>')
             items.append(f'<item objectid="{oid}" transform="1 0 0 0 1 0 0 0 1 {tx:.4f} {ty:.4f} {tz:.4f}"/>')
-            placed.append((name, x, y, x + (x1 - x0), y + (y1 - y0), z1 - z0, len(tris)))
+            placed.append((name, x, y, x + (x1 - x0), y + (y1 - y0), z1 - z0, sum(len(m[2]) for m in meshes)))
             x += (x1 - x0) + GAP
             row_depth = max(row_depth, y1 - y0)
         y += row_depth + GAP
@@ -92,7 +103,7 @@ def main():
     model = ('<?xml version="1.0" encoding="UTF-8"?>\n'
              '<model unit="millimeter" xml:lang="de-DE" '
              'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-             '<metadata name="Title">Headwind Zigbee Remote</metadata>'
+             '<metadata name="Title">Headwind Fan Control</metadata>'
              '<metadata name="Designer">headwind-zigbee-remote</metadata>'
              '<metadata name="License">GPL-3.0-or-later</metadata>'
              f'<resources>{"".join(objects)}</resources><build>{"".join(items)}</build></model>')
@@ -106,7 +117,7 @@ def main():
             '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
             'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
 
-    out = "stl/headwind_remote_plate.3mf"
+    out = "stl/fan_control_plate.3mf"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", content_types)
         z.writestr("_rels/.rels", rels)

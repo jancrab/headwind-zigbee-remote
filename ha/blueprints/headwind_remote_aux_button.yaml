@@ -7,8 +7,8 @@ blueprint:
 
     * **Doppelklick / lang drücken:** frei wählbare Aktionen (optional).
 
-    * **Status:** Jeder Zustandswechsel des Lüfters wird an die Remote gemeldet, Display und Tasten-LED
-      zeigen also den echten Zustand – auch wenn der Lüfter woanders geschaltet wird.
+    * **Status:** Jeder Zustandswechsel des Lüfters wird an die Remote gemeldet, die Tasten-LED
+      zeigt also den echten Zustand – auch wenn der Lüfter woanders geschaltet wird.
 
     Pro Taste eine Automation aus diesem Blueprint anlegen.
   domain: automation
@@ -25,9 +25,9 @@ blueprint:
       selector:
         select:
           options:
-            - label: Taste 1 (links, Display-Label „SITZ“)
+            - label: SEAT (rechts, aux1)
               value: aux1
-            - label: Taste 2 (rechts, Display-Label „BEINE“)
+            - label: FEET (Mitte, aux2)
               value: aux2
     target:
       name: Lüfter

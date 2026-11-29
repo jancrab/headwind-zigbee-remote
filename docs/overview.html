@@ -1,4 +1,4 @@
-<title>Headwind Zigbee Remote</title>
+<title>Headwind Fan Control</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -115,70 +115,82 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
 
   <header class="hero">
     <div class="hero-text">
-      <span class="eyebrow">ESP32-C6 · BLE + Zigbee 3.0 · PETG · 2 Zusatztasten</span>
-      <h1>Headwind Zigbee Remote</h1>
-      <p>Drehgeber-Fernbedienung für den Wahoo KICKR Headwind. Spricht per BLE mit dem Lüfter und hängt gleichzeitig als Zigbee End Device in Zigbee2MQTT. Zwei Zusatztasten schalten über Home Assistant Sitz- und Beinlüfter, deren Zustand auf Display und Tasten-LED erscheint. Abgeleitet von <a href="https://gitlab.com/cyc1ingsir/headwind-ble-remote">headwind-ble-remote</a> (GPL-3.0).</p>
+      <span class="eyebrow">ESP32-C6 · BLE + Zigbee 3.0 · PETG · 3 Taster</span>
+      <h1>Headwind Fan Control</h1>
+      <p>Bedienteil mit drei beleuchteten Tastern für die Lüfter am Rad-Rig. <b>HEADWIND</b> schaltet den Wahoo KICKR Headwind direkt per BLE, <b>FEET</b> und <b>SEAT</b> schalten über Home Assistant den Fuß- und den Sitzlüfter. Die Tasten-LEDs zeigen jeweils den echten Zustand. Das Gerät hängt als Zigbee End Device in Zigbee2MQTT. Abgeleitet von <a href="https://gitlab.com/cyc1ingsir/headwind-ble-remote">headwind-ble-remote</a> (GPL-3.0).</p>
       <div class="chips">
-        <span class="chip">FW 0.0.1</span>
-        <span class="chip">Flash 60 % von 1,8 MB</span>
-        <span class="chip">10 Zigbee-Endpoints (ZBOSS-Limit)</span>
+        <span class="chip">FW 0.1.0</span>
+        <span class="chip">Flash 58 % von 1,8 MB</span>
+        <span class="chip">7 Zigbee-Endpoints</span>
         <span class="chip">Headwind FW 2.0.57 getestet</span>
-        <span class="chip warn">Zusatztasten noch nicht auf Hardware</span>
+        <span class="chip warn">Redesign noch nicht auf Hardware</span>
       </div>
     </div>
-    <img src="img/product_hero.png" alt="Produktbild: orange Deckplatte mit OLED (42 %, SITZ AN, BEINE AUS), schwarzer Drehknopf, zwei Metalltaster, einer mit leuchtendem blauem Ring" width="2400" height="1800">
+    <img src="img/product_hero.png" alt="Produktbild: dunkle Deckplatte mit hell gravierter Überschrift FAN CONTROL, drei Icons (Wind, Pedale, Rennsitz) mit Beschriftung HEADWIND, FEET, SEAT und drei Metalltastern mit blauem LED-Ring" width="2400" height="1800">
   </header>
+
+  <section>
+    <span class="eyebrow">Bedienung</span>
+    <h2>Drei Tasten, drei Lüfter</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Taste</th><th>Aktion</th><th>Wirkung</th><th>LED</th></tr></thead>
+        <tbody>
+          <tr><td><b>HEADWIND</b> (links)</td><td>kurz</td><td>Headwind an (letzte Speed) / aus, direkt per BLE</td><td rowspan="2">an = läuft · langsam blinkend = verbindet · schnell = Kopplung · Blitz alle 2 s = nicht gekoppelt</td></tr>
+          <tr><td></td><td>doppelt</td><td>nächste Stufe 25 → 50 → 75 → 100 %, LED blinkt 1–4×</td></tr>
+          <tr><td><b>FEET</b> (Mitte)</td><td>kurz</td><td>Fußlüfter umschalten über HA-Blueprint (<code>aux2</code>)</td><td rowspan="2">an/aus = Status aus HA · schnelles Blinken = wartet auf Bestätigung (max. 3 s)</td></tr>
+          <tr><td><b>SEAT</b> (rechts)</td><td>kurz</td><td>Sitzlüfter umschalten über HA-Blueprint (<code>aux1</code>)</td></tr>
+          <tr><td>FEET / SEAT</td><td>doppelt / lang</td><td>frei belegbar im Blueprint</td><td></td></tr>
+          <tr><td>HEADWIND beim Einstecken</td><td>3 s / 10 s halten</td><td>Headwind neu koppeln / Factory-Reset</td><td>blinkt langsam / schnell</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <section>
     <span class="eyebrow">Architektur</span>
     <h2>Ein Radio, zwei Protokolle</h2>
     <p>Der C6 teilt sein 2,4-GHz-Radio per Time-Slicing zwischen BLE und 802.15.4. Deshalb läuft Zigbee als End Device mit <code>rx_on_when_idle</code> und nicht als Router, und BLE scannt nur im Kopplungsmodus. Im Normalbetrieb verbindet die Remote direkt zur gespeicherten MAC.</p>
     <div class="figure">
-      <svg viewBox="0 0 980 470" role="img" aria-label="Architekturdiagramm: ESP32-C6 mit Tasks für BLE, Zigbee, UI und NVS; BLE-Verbindung zum Headwind, Zigbee-Verbindung über Koordinator zu Zigbee2MQTT und Home Assistant">
+      <svg viewBox="0 0 980 470" role="img" aria-label="Architekturdiagramm: ESP32-C6 mit Tasks für BLE, Zigbee, Tasten und NVS; BLE-Verbindung zum Headwind, Zigbee-Verbindung über Koordinator zu Zigbee2MQTT und Home Assistant">
         <defs>
           <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow"/></marker>
           <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow-ble"/></marker>
           <marker id="az" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrow-zb"/></marker>
         </defs>
 
-        <!-- Peripherie links -->
-        <rect class="box-hw" x="10" y="40" width="150" height="62" rx="8"/>
-        <text class="t-b" x="24" y="66">KY-040</text>
-        <text class="t-s" x="24" y="86">GPIO18/19 · SW 20</text>
-        <rect class="box-hw" x="10" y="118" width="150" height="62" rx="8"/>
-        <text class="t-b" x="24" y="144">2× Taster</text>
-        <text class="t-s" x="24" y="164">GPIO21/22 · LED 2/3</text>
-        <path class="ln" d="M160 140 H218" marker-end="url(#a)"/>
-        <rect class="box-hw" x="10" y="200" width="150" height="62" rx="8"/>
-        <text class="t-b" x="24" y="226">OLED 1,5″</text>
-        <text class="t-s" x="24" y="246">SH1107 · I2C 6/7</text>
+        <rect class="box-hw" x="10" y="80" width="150" height="62" rx="8"/>
+        <text class="t-b" x="24" y="106">HEADWIND</text>
+        <text class="t-s" x="24" y="126">GPIO20 · LED 18</text>
+        <rect class="box-hw" x="10" y="196" width="150" height="62" rx="8"/>
+        <text class="t-b" x="24" y="222">FEET · SEAT</text>
+        <text class="t-s" x="24" y="242">GPIO22/21 · LED 3/2</text>
         <rect class="box-hw" x="10" y="360" width="150" height="62" rx="8"/>
         <text class="t-b" x="24" y="386">WS2812</text>
         <text class="t-s" x="24" y="406">onboard · GPIO8</text>
 
-        <!-- Chip -->
         <rect class="box-chip" x="200" y="16" width="430" height="438" rx="12"/>
         <text class="t-b" x="218" y="44">ESP32-C6 · Arduino 3.3.12</text>
         <text class="t-s" x="218" y="62">ein 2,4-GHz-Radio, SW-Coexistence</text>
 
         <rect class="box" x="218" y="80" width="180" height="70" rx="8"/>
-        <text class="t-b" x="232" y="104">encoder · aux_buttons</text>
-        <text class="t-s" x="232" y="122">ISR-Quadratur + Beschl.</text>
-        <text class="t-s" x="232" y="138">Tasten, LED-Ringe, Timeout</text>
+        <text class="t-b" x="232" y="104">status_led.cpp</text>
+        <text class="t-s" x="232" y="122">Tasten-LED HEADWIND</text>
+        <text class="t-s" x="232" y="138">RGB-Farbe nach Speed</text>
 
         <rect class="box" x="218" y="196" width="180" height="70" rx="8"/>
-        <text class="t-b" x="232" y="220">ui.cpp</text>
-        <text class="t-s" x="232" y="238">U8g2, Redraw bei Änderung</text>
-        <text class="t-s" x="232" y="254">LED-Farbe nach Speed</text>
+        <text class="t-b" x="232" y="220">aux_buttons.cpp</text>
+        <text class="t-s" x="232" y="238">OneButton, LED-Ringe,</text>
+        <text class="t-s" x="232" y="254">optimistisch + Timeout</text>
 
         <rect class="box" x="218" y="356" width="180" height="70" rx="8"/>
         <text class="t-b" x="232" y="380">settings.cpp</text>
-        <text class="t-s" x="232" y="398">NVS: MAC, Konfig,</text>
+        <text class="t-s" x="232" y="398">NVS: MAC, LED-Helligkeit,</text>
         <text class="t-s" x="232" y="414">letzte Speed</text>
 
         <rect class="box" x="430" y="196" width="180" height="70" rx="8"/>
         <text class="t-b" x="444" y="220">main loop</text>
-        <text class="t-s" x="444" y="238">Soll/Ist-Sync, Entprellung,</text>
+        <text class="t-s" x="444" y="238">HEADWIND-Taste, Soll/Ist,</text>
         <text class="t-s" x="444" y="254">Report-Logik</text>
 
         <rect class="box-ble" x="430" y="80" width="180" height="78" rx="8"/>
@@ -190,20 +202,19 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <rect class="box-zb" x="430" y="320" width="180" height="78" rx="8"/>
         <text class="t-b" x="444" y="344">zigbee_iface.cpp</text>
         <text class="t-s" x="444" y="362">End Device, rx_on_idle</text>
-        <text class="t-s" x="444" y="378">10 Endpoints, Event-Queue</text>
+        <text class="t-s" x="444" y="378">7 Endpoints, Event-Queue</text>
         <text class="t-s" x="444" y="392">ZBOSS / esp-zigbee</text>
 
-        <!-- intern -->
-        <path class="ln" d="M160 71 H218" marker-end="url(#a)"/>
-        <path class="ln" d="M218 231 H160" marker-end="url(#a)"/>
-        <path class="ln" d="M160 391 H200 V300 H300 V266" />
-        <path class="ln" d="M398 115 H415 V215 H430" marker-end="url(#a)"/>
-        <path class="ln" d="M430 245 H398" marker-end="url(#a)"/>
+        <path class="ln" d="M160 111 H180 V231 H430" marker-end="url(#a)"/>
+        <path class="ln" d="M218 115 H160" marker-end="url(#a)"/>
+        <path class="ln" d="M160 227 H218" marker-end="url(#a)"/>
+        <path class="ln" d="M218 140 H190 V391 H160" marker-end="url(#a)"/>
+        <path class="ln" d="M430 210 H415 V125 H398" marker-end="url(#a)"/>
+        <path class="ln" d="M398 245 H430" marker-end="url(#a)"/>
         <path class="ln" d="M520 196 V158" marker-end="url(#a)"/>
         <path class="ln" d="M520 266 V320" marker-end="url(#a)" marker-start="url(#a)"/>
         <path class="ln ln-dash" d="M430 255 H415 V391 H398" marker-end="url(#a)"/>
 
-        <!-- extern: BLE -->
         <rect class="box-ble" x="740" y="64" width="225" height="110" rx="10"/>
         <text class="t-b" x="756" y="92">KICKR Headwind</text>
         <text class="t-s" x="756" y="112">Svc a026ee0c / Chr e038</text>
@@ -214,7 +225,6 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <text class="t-ble" x="626" y="110">BLE GATT</text>
         <text class="t-ble" x="626" y="138">150 ms Intervall</text>
 
-        <!-- extern: Zigbee -->
         <rect class="box-zb" x="740" y="232" width="225" height="54" rx="10"/>
         <text class="t-b" x="756" y="256">Zigbee-Koordinator</text>
         <text class="t-s" x="756" y="274">Dongle am HA-Host</text>
@@ -223,7 +233,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <text class="t-s" x="756" y="358">external_converters/*.mjs</text>
         <rect class="box" x="740" y="400" width="225" height="54" rx="10"/>
         <text class="t-b" x="756" y="424">Home Assistant</text>
-        <text class="t-s" x="756" y="442">Blueprint: Sitz-/Beinlüfter</text>
+        <text class="t-s" x="756" y="442">Blueprint: Sitz-/Fußlüfter</text>
 
         <path class="ln-zb" d="M610 359 H680 V259 H740" marker-end="url(#az)" marker-start="url(#az)"/>
         <text class="t-zb" x="622" y="350">802.15.4</text>
@@ -234,106 +244,52 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <p class="caption">Durchgezogene Pfeile: Datenfluss zwischen Modulen. Gestrichelt: Konfigurationsänderungen landen nach 5 s Ruhe im NVS.</p>
     <div class="tbl">
       <table>
-        <thead><tr><th>Schritt</th><th>Zusatztaste → Lüfter</th></tr></thead>
+        <thead><tr><th>Schritt</th><th>FEET / SEAT → Lüfter</th></tr></thead>
         <tbody>
-          <tr><td class="mono">1</td><td>Kurz drücken: Chip und LED blinken, die Remote meldet <code>aux1_single</code> an Z2M</td></tr>
+          <tr><td class="mono">1</td><td>Kurz drücken: LED blinkt, die Remote meldet <code>aux1_single</code> (SEAT) bzw. <code>aux2_single</code> (FEET) an Z2M</td></tr>
           <tr><td class="mono">2</td><td>Der Blueprint schaltet den gewählten Lüfter um (Steckdose, Fan, Licht, input_boolean)</td></tr>
-          <tr><td class="mono">3</td><td>Der Lüfter meldet seinen neuen Zustand, der Blueprint schreibt <code>aux1_state</code> zurück</td></tr>
-          <tr><td class="mono">4</td><td>Die Remote zeigt den bestätigten Zustand. Ohne Antwort in 3 s springt die Anzeige zurück</td></tr>
+          <tr><td class="mono">3</td><td>Der Lüfter meldet seinen neuen Zustand, der Blueprint schreibt <code>auxN_state</code> zurück</td></tr>
+          <tr><td class="mono">4</td><td>Die LED zeigt den bestätigten Zustand. Ohne Antwort in 3 s springt sie zurück</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <section>
-    <span class="eyebrow">Display 128 × 128</span>
-    <h2>Zwei Seiten</h2>
-    <p>Klick wechselt zwischen Hauptansicht und Geräteinfo. Langer Druck schaltet den Headwind an oder aus. Unten zeigen zwei Chips die Lüfter der Zusatztasten: gefüllt = an, Rahmen = aus, „?“ = noch kein Status aus HA, blinkend = gedrückt und wartet auf HA.</p>
-    <div class="screens">
-      <div class="screen">
-        <div class="oled">
-          <svg viewBox="0 0 128 128" aria-label="Hauptansicht: Status verbunden, Soll 42 Prozent, Ist 42 Prozent, Modus manuell">
-            <text class="px-t" x="0" y="10" font-size="9">verbunden</text>
-            <rect class="px" x="112" y="0" width="16" height="12"/>
-            <text class="px-inv" x="114" y="9.5" font-size="8.5">ZB</text>
-            <rect class="px" x="0" y="13" width="128" height="1"/>
-            <text class="px-t" x="58" y="68" font-size="46" text-anchor="middle" font-weight="600">42</text>
-            <text class="px-t" x="94" y="68" font-size="12">%</text>
-            <text class="px-t" x="0" y="88" font-size="9">Ist 42%</text>
-            <text class="px-t" x="128" y="88" font-size="9" text-anchor="end">MANUELL</text>
-            <rect x="0.5" y="96.5" width="127" height="11" fill="none" stroke="currentColor" class="px" style="fill:none;stroke:var(--pixel)"/>
-            <rect class="px" x="2" y="98" width="52" height="8"/>
-            <rect class="px" x="0" y="112" width="62" height="16" rx="3"/>
-            <text class="px-inv" x="31" y="123.5" font-size="8.5" text-anchor="middle">SITZ AN</text>
-            <rect x="66.5" y="112.5" width="61" height="15" rx="3" style="fill:none;stroke:var(--pixel)"/>
-            <text class="px-t" x="97" y="123.5" font-size="8.5" text-anchor="middle">BEINE AUS</text>
-          </svg>
-        </div>
-        <span class="caption">Hauptansicht</span>
-      </div>
-      <div class="screen">
-        <div class="oled">
-          <svg viewBox="0 0 128 128" aria-label="Infoseite mit Hersteller, Seriennummer, Hardware- und Firmware-Revision, MAC, RSSI">
-            <text class="px-t" x="0" y="10" font-size="9">verbunden</text>
-            <rect class="px" x="112" y="0" width="16" height="12"/>
-            <text class="px-inv" x="114" y="9.5" font-size="8.5">ZB</text>
-            <rect class="px" x="0" y="13" width="128" height="1"/>
-            <g class="px-t" font-size="8.5">
-              <text x="0" y="26">Mfr Wahoo Fitness</text>
-              <text x="0" y="38">SN  1234-5678</text>
-              <text x="0" y="50">HW  1</text>
-              <text x="0" y="62">FW  1.0.4</text>
-              <text x="0" y="74">MAC c4:2e:..:9a</text>
-              <text x="0" y="86">RSSI -61 dBm</text>
-              <text x="0" y="98">DC  0</text>
-              <text x="0" y="110">FW  remote 0.0.1</text>
-              <text x="0" y="122">up  1h12m</text>
-            </g>
-          </svg>
-        </div>
-        <span class="caption">Geräteinfo (Beispielwerte)</span>
-      </div>
-    </div>
-  </section>
-
-  <section>
     <span class="eyebrow">Gehäuse · OpenSCAD</span>
     <h2>Pultgehäuse aus PETG</h2>
-    <p>Drei Teile, alle ohne Stützen druckbar. Die Deckplatte liegt mit der Sichtseite auf dem Bett, damit die Front glatt wird. Neigung 15°, Grundfläche 78 × 88 mm, Höhe vorne 27 mm, hinten 51 mm. Links und rechts vom Knopf sitzen die beiden 12-mm-Taster; das SCAD prüft beim Rendern, ob sie unter die Deckplatte passen.</p>
+    <p>90 × 66 mm, vorne 28 mm hoch, Deckplatte 15° geneigt. Überschrift „FAN CONTROL“, die drei Icons und die Beschriftung sind 0,6 mm tief in die Deckplatte graviert. In der 3MF für Bambu Studio ist die Deckplatte ein Objekt aus zwei Teilen: Mit AMS bekommt der Schrift-Einleger die zweite Farbe und liegt bündig in der Platte. Ohne AMS bleibt die Gravur vertieft.</p>
     <div class="gallery">
       <figure>
-        <img src="img/product_mount.png" alt="Remote auf einer Winkelkonsole an einem senkrechten 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
-        <figcaption>Optional: Winkelkonsole für senkrechtes 40×40-Profil hinter der Remote, Nut 8, 2× M6, Display 25° zum Fahrer, USB-C rechts</figcaption>
+        <img src="img/render_graphics.png" alt="Gravur-Layout: FAN CONTROL, darunter Wind-Icon, Kettenblatt mit Pedalen und Rennsitz mit Beschriftung HEADWIND, FEET, SEAT" width="1600" height="900" loading="lazy">
+        <figcaption>Gravur: Wind (Headwind), Kettenblatt mit Pedalen (Füße), Rennsitz</figcaption>
       </figure>
       <figure>
-        <img src="img/product_exploded.png" alt="Explosionsansicht mit Display-Inhalt, Tastern und ESP-Wiege" width="2000" height="1500" loading="lazy">
+        <img src="img/product_mount.png" alt="Fan Control auf einer Winkelkonsole an einem senkrechten 40x40-Aluprofil" width="2400" height="1800" loading="lazy">
+        <figcaption>Optional: Winkelkonsole für senkrechtes 40×40-Profil hinter dem Gehäuse, Nut 8, 2× M6, Bedienfeld 25° zum Fahrer, USB-C rechts</figcaption>
+      </figure>
+      <figure>
+        <img src="img/product_exploded.png" alt="Explosionsansicht: Gehäuse mit ESP-Wiege, darüber Deckplatte mit drei Tastern" width="2000" height="1500" loading="lazy">
         <figcaption>Explosionsansicht</figcaption>
       </figure>
       <figure>
-        <img src="img/product_side.png" alt="Seitenansicht: 15 Grad geneigte Deckplatte, Knopf vorne" width="2000" height="1500" loading="lazy">
-        <figcaption>Seitenansicht, 15° Neigung</figcaption>
+        <img src="img/render_body.png" alt="Gehäuse von hinten oben: Schraubdome in den Ecken, ESP-Wiege hinten rechts, USB-C-Ausschnitt in der rechten Seitenwand" width="1200" height="900" loading="lazy">
+        <figcaption>Gehäuse: ESP-Wiege hinten rechts mit Klemmschraube, USB-C an der rechten Seitenwand</figcaption>
       </figure>
       <figure>
-        <img src="img/render_exploded.png" alt="Explosionsansicht: Body mit ESP32-Wiege, darüber Deckplatte mit Display und Encoder" width="1600" height="1200" loading="lazy">
-        <figcaption>Explosionsansicht mit Bauteil-Dummies</figcaption>
-      </figure>
-      <figure>
-        <img src="img/render_body.png" alt="Body von hinten oben: Schraubdome in den Ecken, USB-C-Ausschnitt in der Rückwand" width="1200" height="900" loading="lazy">
-        <figcaption>Body: Dome mit senkrechter Säule bis zum Boden, USB-C an der rechten Seitenwand</figcaption>
-      </figure>
-      <figure>
-        <img src="img/render_lid_bottom.png" alt="Deckplatte von unten: Zentrierrand, Glastasche mit Abstandshaltern, Encoder- und LED-Bohrung" width="1200" height="900" loading="lazy">
-        <figcaption>Deckplatte in Druckorientierung (Unterseite oben)</figcaption>
+        <img src="img/print_plate.png" alt="Bambu-Druckplatte mit Deckplatte, Gehäuse, Gravur-Passtest und Profil-Konsole" width="1400" height="1100" loading="lazy">
+        <figcaption>Druckplatte <code>fan_control_plate.3mf</code></figcaption>
       </figure>
     </div>
     <div class="cols">
       <div class="tbl">
         <table>
-          <thead><tr><th>Teil</th><th>Druck</th><th>Material</th></tr></thead>
+          <thead><tr><th>Teil</th><th>Druck</th></tr></thead>
           <tbody>
-            <tr><td><code>stl/body.stl</code></td><td>Boden aufs Bett</td><td>PETG, 4 Perimeter, 25 % Gyroid</td></tr>
-            <tr><td><code>stl/lid.stl</code></td><td>Sichtseite aufs Bett</td><td>PETG, glattes Bett/Textur nach Wahl</td></tr>
-            <tr><td><code>stl/knob.stl</code></td><td>D-Loch unten</td><td>PETG, 0,12 mm Layer für die Rändelung</td></tr>
+            <tr><td><code>stl/lid.stl</code> + <code>lid_inlay.stl</code></td><td>Sichtseite aufs Bett, Einleger in 2. Farbe</td></tr>
+            <tr><td><code>stl/body.stl</code> / <code>body_mount.stl</code></td><td>Boden aufs Bett (mit M4-Löchern für die Konsole)</td></tr>
+            <tr><td><code>stl/mount_bracket.stl</code></td><td>optional, Ablage-Oberseite aufs Bett</td></tr>
+            <tr><td><code>stl/fittest.stl</code> + <code>fittest_inlay.stl</code></td><td>Streifen mit einem Taster, Icon und Text zum Testen der Gravur</td></tr>
           </tbody>
         </table>
       </div>
@@ -341,18 +297,16 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
         <table>
           <thead><tr><th>Kleinteil</th><th>Menge</th></tr></thead>
           <tbody>
-            <tr><td>M3 × 10 Senkkopf, selbstschneidend</td><td class="mono">4</td></tr>
-            <tr><td>Heißkleber (OLED auf Zentrierstiften)</td><td class="mono">–</td></tr>
+            <tr><td>Taster 12 mm, Schließer, LED-Ring 5 V</td><td class="mono">3</td></tr>
+            <tr><td>M3 × 12 Senkkopf, selbstschneidend</td><td class="mono">4</td></tr>
             <tr><td>M3 × 5 + Scheibe DIN 9021 Ø 9 (ESP-Klemmung)</td><td class="mono">1</td></tr>
-            <tr><td>Taster 12 mm, Schließer, LED-Ring 3 V</td><td class="mono">2</td></tr>
             <tr><td>Gummifüße Ø 10 mm</td><td class="mono">4</td></tr>
-            <tr><td>Optional Profil-Konsole: 2× M6 × 12–16 + Nutenstein Nut 8, 2× M4 × 12 + Mutter</td><td class="mono">2</td></tr>
-            <tr><td>Dupont-Kabel F/F</td><td class="mono">~10</td></tr>
+            <tr><td>Optional Profil-Konsole: M6 × 12–16 + Nutenstein Nut 8, M4 × 12 + Mutter</td><td class="mono">je 2</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 78 Bauteil-Paare inklusive Profil-Konsole, keine Kollision. Das OLED braucht dafür eine gewinkelte Stiftleiste, gerade Dupont-Stecker stoßen in die Rückwand. Alle Modulmaße (OLED-Platine, Lochabstände, SuperMini-Dicke, USB-Höhe) sind Richtwerte. Vor dem Druck nachmessen und oben in <code>headwind_remote.scad</code> anpassen, dann <code>enclosure/build.sh</code> laufen lassen.</p>
+    <p class="note">Digitaler Passtest (<code>enclosure/check.py</code>): 36 Bauteil-Paare inklusive Profil-Konsole, keine Kollision. Taster-Loch und ESP-Wiege sind aus den Passtest-Drucken bestätigt, die Einbautiefe der Taster (25 mm) ist geschätzt.</p>
   </section>
 
   <section>
@@ -360,20 +314,16 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <h2>Pins</h2>
     <div class="tbl">
       <table>
-        <thead><tr><th>Modul</th><th>Pin</th><th>ESP32-C6</th><th>Hinweis</th></tr></thead>
+        <thead><tr><th>Taster</th><th>NO / LED+</th><th>C / LED−</th><th>Hinweis</th></tr></thead>
         <tbody>
-          <tr><td>OLED</td><td>VCC / GND</td><td class="mono">3V3 / GND</td><td>Pin-Reihenfolge auf dem Modul prüfen</td></tr>
-          <tr><td>OLED</td><td>SDA / SCL</td><td class="mono">GPIO6 / GPIO7</td><td>400 kHz, Adresse 0x3C</td></tr>
-          <tr><td>KY-040</td><td>CLK / DT</td><td class="mono">GPIO18 / GPIO19</td><td>interne Pull-ups</td></tr>
-          <tr><td>KY-040</td><td>SW</td><td class="mono">GPIO20</td><td>beim Booten halten: 3 s Kopplung, 10 s Reset</td></tr>
-          <tr><td>KY-040</td><td>+ / GND</td><td class="mono">3V3 / GND</td><td>nicht an 5 V</td></tr>
-          <tr><td>Taste 1 „SITZ“</td><td>Kontakt</td><td class="mono">GPIO21 / GND</td><td>interner Pull-up, kein Widerstand nötig</td></tr>
-          <tr><td>Taste 2 „BEINE“</td><td>Kontakt</td><td class="mono">GPIO22 / GND</td><td>interner Pull-up</td></tr>
-          <tr><td>LED-Ring 1 / 2</td><td>+ / −</td><td class="mono">GPIO2 / GPIO3, GND</td><td>5-V-Version mit eingebautem Vorwiderstand, direkt am GPIO (an 3,3 V etwas dunkler); 12-V-Versionen leuchten nicht</td></tr>
-          <tr><td>WS2812</td><td>DIN</td><td class="mono">GPIO8</td><td>onboard, Strapping-Pin</td></tr>
+          <tr><td>HEADWIND (links)</td><td class="mono">GPIO20 / GPIO18</td><td class="mono">GND</td><td>auch Boot-Taste: 3 s Kopplung, 10 s Reset</td></tr>
+          <tr><td>FEET (Mitte, aux2)</td><td class="mono">GPIO22 / GPIO3</td><td class="mono">GND</td><td>interner Pull-up</td></tr>
+          <tr><td>SEAT (rechts, aux1)</td><td class="mono">GPIO21 / GPIO2</td><td class="mono">GND</td><td>interner Pull-up</td></tr>
+          <tr><td>WS2812</td><td class="mono">GPIO8</td><td></td><td>onboard, Diagnose im Gehäuse</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="note">Keine Widerstände: Taster mit internem Pull-up, LEDs sind 5-V-Typen mit eingebautem Vorwiderstand (an 3,3 V etwas dunkler).</p>
   </section>
 
   <section>
@@ -387,11 +337,12 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
           <tr><td class="mono">2</td><td><code>fan</code></td><td>Switch</td><td class="mono">genOnOff</td></tr>
           <tr><td class="mono">3</td><td><code>headwind_connected</code>, <code>repair</code></td><td>Binary Sensor, Konfiguration</td><td class="mono">genBinaryInput / genBinaryOutput</td></tr>
           <tr><td class="mono">4</td><td><code>headwind_mode</code></td><td>Sensor (off/heartrate/speed/manual)</td><td class="mono">genMultistateInput</td></tr>
-          <tr><td class="mono">5–8</td><td><code>encoder_acceleration</code>, <code>display_brightness</code>, <code>led_brightness</code>, <code>display_timeout</code></td><td>Konfiguration, im NVS</td><td class="mono">genAnalogOutput</td></tr>
-          <tr><td class="mono">9, 10</td><td><code>action</code>, <code>aux1_state</code> / <code>aux2_state</code></td><td>Event <code>aux1_single</code> …, Switch (setzt der Blueprint)</td><td class="mono">genMultistateInput / genMultistateOutput</td></tr>
+          <tr><td class="mono">7</td><td><code>led_brightness</code></td><td>Konfiguration, im NVS</td><td class="mono">genAnalogOutput</td></tr>
+          <tr><td class="mono">9, 10</td><td><code>action</code>, <code>aux1_state</code> (SEAT) / <code>aux2_state</code> (FEET)</td><td>Event <code>aux1_single</code> …, Switch (setzt der Blueprint)</td><td class="mono">genMultistateInput / genMultistateOutput</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="note">EP 5, 6 und 8 (Encoder, Display) sind mit dem Redesign entfallen. Nach dem Flashen <code>zb_storage</code> löschen und das Gerät in Z2M neu anlernen.</p>
   </section>
 
   <section>
@@ -399,18 +350,18 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
     <h2>Was getestet ist</h2>
     <div class="cols">
       <ul class="plain">
-        <li>Auf dem C6 geflasht: Zigbee gejoint, Headwind gekoppelt, Init + Notify laufen</li>
-        <li>BLE-Abrisse durch zu kurzen Supervision-Timeout gefunden und behoben</li>
-        <li>Bootloop durch ZBOSS-Limit von 10 Endpoints gefunden und behoben</li>
-        <li>Converter inkl. Tastenaktionen mit Mocks geprüft, Blueprint-Templates geparst</li>
-        <li>STLs manifold, Bauraum der Taster per assert geprüft</li>
+        <li>Vorgänger mit Display auf dem C6 geflasht: Zigbee gejoint, Headwind gekoppelt, Init + Notify laufen</li>
+        <li>BLE-Abrisse (Supervision-Timeout) und ZBOSS-Bootloop (10-Endpoint-Limit) behoben</li>
+        <li>Redesign-Firmware kompiliert, Converter lädt</li>
+        <li>STLs geschlossen, 0 Kollisionen, Taster-Bauraum per assert geprüft</li>
+        <li>Taster-Loch und ESP-Wiege im Druck bestätigt</li>
       </ul>
       <ul class="plain">
-        <li>Zusatztasten-Firmware läuft stabil, Tasten selbst noch nicht verdrahtet</li>
-        <li>Neues 10-Endpoint-Layout muss in Z2M neu angelernt werden</li>
-        <li>Ende-zu-Ende in HA (Taste → Lüfter → Anzeige) nicht getestet</li>
+        <li>Redesign noch nicht geflasht, Tasten noch nicht verdrahtet</li>
+        <li>Neues Endpoint-Layout muss in Z2M neu angelernt werden</li>
+        <li>Ende-zu-Ende in HA (Taste → Lüfter → LED) nicht getestet</li>
         <li>Koexistenz-Dauertest (30 min) steht aus</li>
-        <li>OLED-Maße gemessen, Taster-Tiefe, KY-040-Welle und SuperMini noch geschätzt – Passtest steht aus</li>
+        <li>Gravur-Lesbarkeit und Zweifarbdruck noch nicht gedruckt</li>
       </ul>
     </div>
   </section>

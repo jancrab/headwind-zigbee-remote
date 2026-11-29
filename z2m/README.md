@@ -4,7 +4,7 @@
 2. Z2M neu starten, „Permit join“ an, Remote einschalten → joint als `DIY HeadwindRemote`.
 3. Falls das Interview vor dem Converter lief: in Z2M beim Gerät **Reconfigure** drücken.
 
-**Update auf das 10-Endpoint-Layout (Firmware mit Zusatztasten):** Gerät in Z2M entfernen, Converter aktualisieren, Z2M neu starten, Permit Join an. Die Remote muss neu anlernen (Zigbee-Speicher löschen, siehe CLAUDE.md), sonst bootet sie in einer Schleife.
+**Update auf das Layout ohne Display (Redesign „Fan Control“, EP 5/6/8 entfallen):** Gerät in Z2M entfernen, Converter aktualisieren, Z2M neu starten, Permit Join an. Die Remote muss neu anlernen (Zigbee-Speicher löschen, siehe CLAUDE.md), sonst bootet sie in einer Schleife.
 
 ## Gerätebild in Z2M
 
@@ -28,16 +28,13 @@ Getestet gegen `zigbee-herdsman-converters` 26.129 (Definition + fz/tz mit Mocks
 | `headwind_connected` | Binary Sensor | 3 | genBinaryInput |
 | `repair` | Switch (Konfig) | 3 | genBinaryOutput |
 | `headwind_mode` | Sensor (unknown/off/heartrate/speed/manual) | 4 | genMultistateInput |
-| `encoder_acceleration` | Number (Konfig) | 5 | genAnalogOutput |
-| `display_brightness` | Number % (Konfig) | 6 | genAnalogOutput |
 | `led_brightness` | Number % (Konfig) | 7 | genAnalogOutput |
-| `display_timeout` | Number s (Konfig) | 8 | genAnalogOutput |
-| `action` | Event: `aux1_single/double/hold/sync`, `aux2_…` | 9, 10 | genMultistateInput (nur gebunden, kein Reporting) |
+| `action` | Event: `aux1_…` = SEAT, `aux2_…` = FEET (`single/double/hold/sync`) | 9, 10 | genMultistateInput (nur gebunden, kein Reporting) |
 | `aux1_state`, `aux2_state` | Switch: Lüfterstatus, setzt der Blueprint | 9, 10 | genMultistateOutput (0/1) |
 
-Mehr als 10 Endpoints kann der ZBOSS-Stack nicht, deshalb teilen sich Werte Endpoints.
+Mehr als 10 Endpoints kann der ZBOSS-Stack nicht, deshalb teilen sich Werte Endpoints. EP 5, 6 und 8 sind seit dem Redesign frei.
 
-Die Zusatztasten schaltest du über den Blueprint in [`ha/`](../ha/README.md).
+FEET und SEAT schaltest du über den Blueprint in [`ha/`](../ha/README.md).
 
 Endpoint-Nummern müssen zu `include/config.h` passen.
 

@@ -9,15 +9,12 @@
 
 namespace {
 
-// 10 Endpoints (ZBOSS-Limit), siehe include/config.h
+// 7 Endpoints (ZBOSS-Limit 10), siehe include/config.h
 ZigbeeAnalog epSpeed(EP_SPEED);            // AO Speed + AI RSSI
 ZigbeePowerOutlet epFan(EP_FAN);
 ZigbeeBinary epConnected(EP_CONNECTED);    // BI verbunden + BO neu koppeln
 ZigbeeMultistate epMode(EP_MODE);
-ZigbeeAnalog epEncAccel(EP_ENC_ACCEL);
-ZigbeeAnalog epDispBright(EP_DISP_BRIGHT);
 ZigbeeAnalog epLedBright(EP_LED_BRIGHT);
-ZigbeeAnalog epDispTimeout(EP_DISP_TIMEOUT);
 ZigbeeMultistate epAux[AUX_COUNT] = {ZigbeeMultistate(EP_AUX[0]), ZigbeeMultistate(EP_AUX[1])};  // MSI Aktion + MSO Status
 static_assert(AUX_COUNT == 2, "Endpoint-Arrays oben an AUX_COUNT anpassen");
 ZigbeeAnalog &epRssi = epSpeed;
@@ -38,10 +35,7 @@ void post(ZbEvt t, float v, uint8_t aux = 0) {
 
 void cbSpeed(float v) { post(ZbEvt::Speed, v); }
 void cbFan(bool on) { post(ZbEvt::Fan, on ? 1 : 0); }
-void cbEncAccel(float v) { post(ZbEvt::EncAccel, v); }
-void cbDispBright(float v) { post(ZbEvt::DispBrightness, v); }
 void cbLedBright(float v) { post(ZbEvt::LedBrightness, v); }
-void cbDispTimeout(float v) { post(ZbEvt::DispTimeout, v); }
 void cbRepair(bool on) {
   if (on) post(ZbEvt::Repair, 1);
 }
@@ -123,10 +117,7 @@ void begin(bool eraseNetwork) {
   epRssi.setAnalogInputResolution(1);
   epRssi.setAnalogInputMinMax(-127, 0);
 
-  setupAnalogOut(epEncAccel, "Encoder acceleration", 0, 100, cbEncAccel);
-  setupAnalogOut(epDispBright, "Display brightness", 0, 100, cbDispBright);
   setupAnalogOut(epLedBright, "LED brightness", 0, 100, cbLedBright);
-  setupAnalogOut(epDispTimeout, "Display timeout", 0, 3600, cbDispTimeout);
 
   epRepair.addBinaryOutput();
   epRepair.setBinaryOutputDescription("Re-pair Headwind");
@@ -135,11 +126,11 @@ void begin(bool eraseNetwork) {
   for (uint8_t i = 0; i < AUX_COUNT; i++) {
     epAux[i].addMultistateInput();
     epAux[i].setMultistateInputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
-    epAux[i].setMultistateInputDescription(i == 0 ? "Aux button 1" : "Aux button 2");
+    epAux[i].setMultistateInputDescription(i == 0 ? "Seat button" : "Feet button");
     epAux[i].setMultistateInputStates(5);   // none/single/double/hold/sync
     epAux[i].addMultistateOutput();
     epAux[i].setMultistateOutputApplication(ZB_MULTISTATE_APPLICATION_TYPE_OTHER_INDEX);
-    epAux[i].setMultistateOutputDescription(i == 0 ? "Aux fan 1 state" : "Aux fan 2 state");
+    epAux[i].setMultistateOutputDescription(i == 0 ? "Seat fan state" : "Feet fan state");
     epAux[i].setMultistateOutputStates(2);  // 0 = aus, 1 = an
   }
   epAux[0].onMultistateOutputChange(cbAux0);
@@ -149,10 +140,7 @@ void begin(bool eraseNetwork) {
   Zigbee.addEndpoint(&epFan);
   Zigbee.addEndpoint(&epConnected);
   Zigbee.addEndpoint(&epMode);
-  Zigbee.addEndpoint(&epEncAccel);
-  Zigbee.addEndpoint(&epDispBright);
   Zigbee.addEndpoint(&epLedBright);
-  Zigbee.addEndpoint(&epDispTimeout);
   for (uint8_t i = 0; i < AUX_COUNT; i++) Zigbee.addEndpoint(&epAux[i]);
 
   xTaskCreate(zbTask, "zb_start", 4096, nullptr, 2, nullptr);
@@ -201,15 +189,11 @@ void reportRepair(bool active) {
   reportToCoordinator(EP_REPAIR, ESP_ZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, ATTR_PV);
 }
 
-void reportConfig(uint8_t encAccel, uint8_t dispBright, uint8_t ledBright, uint16_t dispTimeout) {
+void reportConfig(uint8_t ledBright) {
   localSet = true;
-  epEncAccel.setAnalogOutput(encAccel);
-  epDispBright.setAnalogOutput(dispBright);
   epLedBright.setAnalogOutput(ledBright);
-  epDispTimeout.setAnalogOutput(dispTimeout);
   localSet = false;
-  for (uint8_t ep : {EP_ENC_ACCEL, EP_DISP_BRIGHT, EP_LED_BRIGHT, EP_DISP_TIMEOUT})
-    reportToCoordinator(ep, ESP_ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, ATTR_PV);
+  reportToCoordinator(EP_LED_BRIGHT, ESP_ZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, ATTR_PV);
 }
 
 bool reportAuxAction(uint8_t idx, AuxAction action) {

@@ -1,47 +1,45 @@
-# Headwind Zigbee Remote
+# Headwind Fan Control (Zigbee Remote)
 
-Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind™ auf Basis eines **ESP32-C6**. Spricht per BLE mit dem Lüfter und hängt gleichzeitig als **Zigbee End Device** in Zigbee2MQTT / Home Assistant.
+Bedienteil mit drei Tastern für den Wahoo® KICKR Headwind™ und zwei weitere Lüfter am Rad-Rig, auf Basis eines **ESP32-C6**. Spricht per BLE mit dem Headwind und hängt gleichzeitig als **Zigbee End Device** in Zigbee2MQTT / Home Assistant.
 
-> Status: Firmware, Z2M-Converter und Gehäuse sind fertig. Auf Hardware ist noch nichts getestet, der Koexistenz-Spike steht aus.
+> Status: Redesign 2026-11-29 ohne Display und Drehgeber. Firmware baut, Gehäuse und Z2M-Converter sind fertig. Die neue Variante ist noch nicht auf Hardware getestet.
 
-![Render](docs/img/render_assembly.png)
+![Fan Control](docs/img/product_hero.png)
 
 ## Features
 
-- Speed 0–100 % per Drehgeber, Modus-Anzeige, Geräteinfo
-- Steuerung und Status über Home Assistant (Zigbee2MQTT, Standard-ZCL-Cluster + External Converter)
-- Geräteeinstellungen (Helligkeit, Encoder-Beschleunigung, Display-Timeout) aus HA konfigurierbar, im NVS persistiert
+- **HEADWIND**: schaltet den Headwind direkt per BLE (funktioniert auch ohne HA)
+- **FEET / SEAT**: schalten beliebige HA-Entities per Blueprint, Status kommt aus HA zurück auf die Tasten-LED
+- Headwind-Speed, Modus und Verbindung zusätzlich über Home Assistant steuer- und sichtbar
+- LED-Helligkeit aus HA konfigurierbar, im NVS persistiert
 - Gekoppelter Headwind wird gespeichert – kein Dauer-Scan
-- Zwei Zusatztasten (z. B. Sitz- und Beinlüfter): schalten beliebige HA-Entities per Blueprint, Status auf Display und Tasten-LED
 
 ## Hardware
 
 - ESP32-C6 SuperMini (USB-C)
-- 1,5" OLED 128×128, SH1107, I2C
-- KY-040 Drehgeber mit Taster
-- 2× Taster 12 mm (Schließer, optional mit LED-Ring 5 V)
+- 3× Taster 12 mm (Schließer, LED-Ring 5 V mit eingebautem Vorwiderstand)
 
-| Bauteil | Pin | ESP32-C6 |
+| Taster (links → rechts) | Kontakt NO / LED+ | C / LED− |
 |---|---|---|
-| OLED SDA / SCL | | GPIO6 / GPIO7 |
-| KY-040 CLK / DT / SW | | GPIO18 / GPIO19 / GPIO20 |
-| Taste 1 (SITZ) | Kontakt → GND | GPIO21 |
-| Taste 2 (BEINE) | Kontakt → GND | GPIO22 |
-| LED Taste 1 / 2 | Anode direkt (5-V-LED mit Vorwiderstand), Kathode → GND | GPIO2 / GPIO3 |
+| HEADWIND | GPIO20 / GPIO18 | GND |
+| FEET (aux2) | GPIO22 / GPIO3 | GND |
+| SEAT (aux1) | GPIO21 / GPIO2 | GND |
 
-Pinbelegung: siehe [`include/config.h`](include/config.h). **Verdrahtung, Schrauben, Reihenfolge:** [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md). Architektur: [`docs/architecture.md`](docs/architecture.md).
+Keine Widerstände nötig. Pinbelegung: [`include/config.h`](include/config.h). **Verdrahtung, Schrauben, Reihenfolge:** [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md). Architektur: [`docs/architecture.md`](docs/architecture.md).
 
 ## Bedienung
 
-| Aktion | Wirkung |
-|---|---|
-| Drehen | Speed 0–100 % (setzt Modus MANUAL) |
-| Klick | Geräteinfo ein/aus |
-| Langer Druck (1,5 s) | Lüfter an (letzte Speed) / aus |
-| Zusatztaste kurz | zugeordneten Lüfter umschalten (über HA) |
-| Zusatztaste doppelt / lang | frei belegbar im Blueprint |
-| Taster beim Booten 3 s | Kopplungsmodus (Scan nach `HEADWIND `) |
-| Taster beim Booten 10 s | Factory-Reset (NVS + Zigbee) |
+| Taste | Aktion | Wirkung |
+|---|---|---|
+| HEADWIND | kurz | Lüfter an (letzte Speed) / aus |
+| HEADWIND | doppelt | nächste Stufe 25 → 50 → 75 → 100 %, LED blinkt 1–4× |
+| FEET / SEAT | kurz | zugeordneten Lüfter umschalten (über HA) |
+| FEET / SEAT | doppelt / lang | frei belegbar im Blueprint |
+| HEADWIND beim Einstecken | 3 s halten | Kopplungsmodus (Scan nach `HEADWIND `) |
+| HEADWIND beim Einstecken | 10 s halten | Factory-Reset (NVS + Zigbee) |
+
+**LED HEADWIND:** an = Lüfter läuft, aus = Lüfter aus, langsam blinkend = verbindet, schnell blinkend = Kopplung, kurzer Blitz alle 2 s = nicht gekoppelt.
+**LED FEET / SEAT:** an/aus = Status aus HA, schnelles Blinken = wartet auf Bestätigung (max. 3 s).
 
 ## Home Assistant / Zigbee2MQTT
 
@@ -49,17 +47,17 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 ## Gehäuse
 
-Pultgehäuse aus PETG in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). **Vor dem Druck den Passtest machen:** [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
+Pultgehäuse aus PETG (90 × 66 mm) in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Titel „FAN CONTROL“, Icons (Wind, Pedale, Rennsitz) und Beschriftung sind in die Deckplatte graviert, als eigener Einleger für den Zweifarbdruck. Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Passtest: [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
-**Druckfertig für Bambu Studio:** [`enclosure/stl/headwind_remote_plate.3mf`](enclosure/stl/headwind_remote_plate.3mf) –
-Gehäuse, Deckplatte, Knopf, Passtest und Profil-Konsole auf einer 256 × 256-Platte (X1/P1/A1), alles schon in
-Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
+**Druckfertig für Bambu Studio:** [`enclosure/stl/fan_control_plate.3mf`](enclosure/stl/fan_control_plate.3mf) –
+Deckplatte (2 Teile: Platte + Schrift für die 2. Farbe), Gehäuse, Gravur-Passtest und Profil-Konsole auf einer
+256 × 256-Platte (X1/P1/A1), alles schon in Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
 
 **Optional: Konsole für senkrechtes 40×40-Alu-Profil** – das Profil steht hinter der Remote.
 `stl/mount_bracket.stl` (Winkelkonsole: Platte mit Rippe für Nut 8, Ablage, Seitenrippen) + `stl/body_mount.stl`
 (Gehäuse mit 2 M4-Löchern im Boden). Konsole mit 2× M6 × 12–16 in Nutensteine (Köpfe von unten zugänglich),
 Remote mit 2× M4 × 12 von innen in Muttern unter der Ablage. Die Rückseite der Remote ist um `MOUNT_TILT` = 10°
-angehoben, das Display steht 25° zum Fahrer. **USB-C sitzt an der rechten Seitenwand.**
+angehoben, das Bedienfeld steht 25° zum Fahrer. **USB-C sitzt an der rechten Seitenwand.**
 
 ![Profil-Mount](docs/img/product_mount.png)
 
@@ -69,13 +67,11 @@ PlatformIO mit [pioarduino](https://github.com/pioarduino/platform-espressif32):
 
 ```bash
 pio run -e headwind-c6 -t upload && pio device monitor
-# 1,3" SH1106 statt SH1107:
-pio run -e headwind-c6-sh1106 -t upload
 ```
 
 ## Credits
 
-Dieses Projekt ist ein abgeleitetes Werk von **[headwind-ble-remote](https://gitlab.com/cyc1ingsir/headwind-ble-remote)** von **Meinhard R. (cyc1ingsir)**, lizenziert unter GPL-3.0. BLE-Protokoll und Bedienkonzept stammen aus dem Original.
+Dieses Projekt ist ein abgeleitetes Werk von **[headwind-ble-remote](https://gitlab.com/cyc1ingsir/headwind-ble-remote)** von **Meinhard R. (cyc1ingsir)**, lizenziert unter GPL-3.0. Das BLE-Protokoll stammt aus dem Original.
 
 ## Disclaimer
 

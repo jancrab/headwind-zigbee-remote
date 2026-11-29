@@ -7,18 +7,19 @@ IMG=../docs/img
 mkdir -p stl "$IMG"
 R=(--backend=manifold --render --colorscheme=Tomorrow)
 
-for p in body body_mount mount_bracket lid knob fittest fittest2 fittest_display; do
+for p in body body_mount mount_bracket lid lid_inlay fittest fittest_inlay; do
   openscad -D "part=\"$p\"" --backend=manifold -o "stl/$p.stl" "$SCAD" &
 done
 openscad -D 'part="assembly"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,28,55,0,330,250 -o "$IMG/render_assembly.png" "$SCAD" &
 openscad -D 'part="exploded"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,45,60,0,330,300 -o "$IMG/render_exploded.png" "$SCAD" &
 openscad -D 'part="body"'     "${R[@]}" --imgsize=1200,900  --camera=0,42,20,50,0,210,220 -o "$IMG/render_body.png" "$SCAD" &
 openscad -D 'part="lid"'      "${R[@]}" --imgsize=1200,900  --camera=0,0,0,35,0,20,0 --viewall --autocenter -o "$IMG/render_lid_bottom.png" "$SCAD" &
+openscad -D 'part="graphics"' "${R[@]}" --imgsize=1600,900  --camera=0,40,0,0,0,0,130 -o "$IMG/render_graphics.png" "$SCAD" &
 openscad -D 'part="fittest"'  "${R[@]}" --imgsize=1200,900  --camera=0,0,0,40,0,25,0 --viewall --autocenter -o "$IMG/render_fittest.png" "$SCAD" &
 wait
-# Produktbilder (dunkler Hintergrund, echter Display-Inhalt)
+# Produktbilder (dunkler Hintergrund)
 P=(--backend=manifold --render --colorscheme="Tomorrow Night")
-openscad -D 'part="assembly"' "${P[@]}" --imgsize=2400,1800 --camera=0,45,30,52,0,335,215 -o "$IMG/product_hero.png" "$SCAD" &
+openscad -D 'part="assembly"' "${P[@]}" --imgsize=2400,1800 --camera=0,30,25,50,0,340,230 -o "$IMG/product_hero.png" "$SCAD" &
 openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,15,0,0,0 --viewall --autocenter -o "$IMG/product_top.png" "$SCAD" &
 openscad -D 'part="assembly"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,85,0,90,0 --viewall --autocenter -o "$IMG/product_side.png" "$SCAD" &
 openscad -D 'part="exploded"' "${P[@]}" --imgsize=2000,1500 --camera=0,0,0,60,0,330,0 --viewall --autocenter -o "$IMG/product_exploded.png" "$SCAD" &

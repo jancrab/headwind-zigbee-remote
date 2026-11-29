@@ -11,11 +11,20 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - `docs/` – Architektur (`architecture.md`), Renders, Übersichtsseite (`overview.html`, als Artifact veröffentlicht)
 - `reference/headwind-ble-remote/` – Klon des Originals, **nur lokal** (gitignored), nicht committen
 
-## Stand (2026-11-11)
+## Stand (2026-11-11, überholt durch Redesign 2026-11-29)
 
 - Auf User-Wunsch wurden M3–M6 vorgezogen. Firmware komplett, Z2M-Converter, Gehäuse + STLs existieren.
 - **Nichts davon ist auf Hardware getestet.** M2 (Koexistenz-Spike) bleibt Go/No-Go – erster Flash = Spike.
 - Toolchain: `pio` via `uv tool install platformio`, OpenSCAD via `brew install --cask openscad@snapshot` (stabiler Cask ist gesperrt).
+
+## Redesign „Fan Control“ (2026-11-29) – gilt vor allem Älteren unten
+- **Display und Drehgeber fliegen raus.** Nur noch 3 Taster (12 mm, 5-V-LED mit Vorwiderstand, direkt am GPIO), von links: **HEADWIND** (GPIO20, LED 18), **FEET** (= aux2, GPIO22, LED 3), **SEAT** (= aux1, GPIO21, LED 2).
+- HEADWIND: kurz = an/aus per BLE, doppelt = Stufe 25/50/75/100. Beim Einstecken halten: 3 s Kopplung, 10 s Factory-Reset. LED: an = läuft, langsam blinkend = verbindet, schnell = Kopplung, Blitz = ungekoppelt.
+- FEET/SEAT: unverändert über HA-Blueprint (aux1/aux2), Status auf der Tasten-LED.
+- Firmware: `ui.cpp`/`encoder.cpp` gelöscht, neu `status_led.cpp`, U8g2 raus. Settings nur noch `ledBrightness`, `lastSpeed`, MAC.
+- **Zigbee: EP 5/6/8 entfernt** (Nummern der übrigen bleiben: 1–4, 7, 9, 10). Layout-Wechsel ⇒ `zb_storage` löschen + in Z2M neu anlernen.
+- Gehäuse: 90 × 66 mm, H_FRONT 28, Neigung 15°. Gravur 0,6 mm: Titel „FAN CONTROL“, Icons Wind / Kettenblatt+Pedale / Rennsitz, Labels. Einleger `lid_inlay` für Zweifarbdruck; 3MF `stl/fan_control_plate.3mf` legt Deckplatte als ein Objekt mit 2 Teilen an. ESP hinten rechts (`ESP_Y` 47), Profil-Konsole bleibt (`FLOOR_SCREWS` neu).
+- OLED-/Encoder-Notizen unten sind Historie.
 
 ## Entschieden in M1
 - **BLE-Lib: Core `libraries/BLE`** (Arduino 3.3.12, NimBLE-Backend auf C6). Baut zusammen mit Zigbee ED ohne Konflikte, keine Extra-Lib.

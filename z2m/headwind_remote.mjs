@@ -5,9 +5,9 @@
 //   EP2  OnOff fan
 //   EP3  BI headwind_connected + BO repair
 //   EP4  MSI headwind_mode
-//   EP5–8 AO encoder_acceleration, display_brightness, led_brightness, display_timeout
-//   EP9  MSI Aktionen Taste 1 + MSO aux1_state
-//   EP10 MSI Aktionen Taste 2 + MSO aux2_state
+//   EP7  AO led_brightness          (EP5/6/8 entfallen seit dem Redesign ohne Display)
+//   EP9  MSI Aktionen Taste SEAT + MSO aux1_state
+//   EP10 MSI Aktionen Taste FEET + MSO aux2_state
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import * as exposes from "zigbee-herdsman-converters/lib/exposes";
@@ -23,10 +23,7 @@ const MAP = {
     headwind_connected: [3, "genBinaryInput", "presentValue"],
     repair: [3, "genBinaryOutput", "presentValue"],
     headwind_mode: [4, "genMultistateInput", "presentValue"],
-    encoder_acceleration: [5, "genAnalogOutput", "presentValue"],
-    display_brightness: [6, "genAnalogOutput", "presentValue"],
     led_brightness: [7, "genAnalogOutput", "presentValue"],
-    display_timeout: [8, "genAnalogOutput", "presentValue"],
     aux1_state: [9, "genMultistateOutput", "presentValue"],
     aux2_state: [10, "genMultistateOutput", "presentValue"],
 };
@@ -38,7 +35,7 @@ const AUX_ACTIONS = [null, "single", "double", "hold", "sync"];
 const ACTIONS = ["aux1", "aux2"].flatMap((a) => AUX_ACTIONS.filter(Boolean).map((x) => `${a}_${x}`));
 
 const ON_OFF_KEYS = ["fan", "repair", "aux1_state", "aux2_state"];
-const NUMERIC_KEYS = ["speed", "encoder_acceleration", "display_brightness", "led_brightness", "display_timeout"];
+const NUMERIC_KEYS = ["speed", "led_brightness"];
 
 // key für (Endpoint, Cluster) finden
 const keyFor = (ep, cluster) => Object.keys(MAP).find((k) => MAP[k][0] === ep && MAP[k][1] === cluster);
@@ -145,7 +142,7 @@ export default {
     zigbeeModel: ["HeadwindRemote"],
     model: "HeadwindRemote",
     vendor: "DIY",
-    description: "BLE-Fernbedienung für Wahoo KICKR Headwind (ESP32-C6) mit zwei Zusatztasten",
+    description: "Fan Control: Wahoo KICKR Headwind per BLE + Tasten für Sitz- und Fußlüfter (ESP32-C6)",
     fromZigbee: Object.values(fzLocal),
     toZigbee: Object.values(tzLocal),
     exposes: [
@@ -156,21 +153,15 @@ export default {
             .withDescription("BLE-Verbindung zum Headwind"),
         e.enum("headwind_mode", ea.STATE_GET, MODES).withLabel("Headwind-Modus"),
         e.numeric("ble_rssi", ea.STATE_GET).withUnit("dBm").withLabel("BLE RSSI").withCategory("diagnostic"),
-        e.action(ACTIONS).withDescription("Zusatztasten: single = kurz, double = doppelt, hold = lang, sync = Remote fragt Status an"),
-        e.binary("aux1_state", ea.ALL, "ON", "OFF").withLabel("Taste 1: Lüfterstatus")
-            .withDescription("Status des per Taste 1 geschalteten Lüfters – setzt der HA-Blueprint, die Remote zeigt ihn an"),
-        e.binary("aux2_state", ea.ALL, "ON", "OFF").withLabel("Taste 2: Lüfterstatus")
-            .withDescription("Status des per Taste 2 geschalteten Lüfters – setzt der HA-Blueprint, die Remote zeigt ihn an"),
+        e.action(ACTIONS).withDescription("aux1 = SEAT, aux2 = FEET: single = kurz, double = doppelt, hold = lang, sync = Remote fragt Status an"),
+        e.binary("aux1_state", ea.ALL, "ON", "OFF").withLabel("SEAT: Lüfterstatus")
+            .withDescription("Status des Sitzlüfters – setzt der HA-Blueprint, die Remote zeigt ihn auf der Tasten-LED"),
+        e.binary("aux2_state", ea.ALL, "ON", "OFF").withLabel("FEET: Lüfterstatus")
+            .withDescription("Status des Fußlüfters – setzt der HA-Blueprint, die Remote zeigt ihn auf der Tasten-LED"),
         e.binary("repair", ea.ALL, "ON", "OFF").withLabel("Neu koppeln")
             .withDescription("Startet den Kopplungsscan, schaltet sich danach selbst aus").withCategory("config"),
-        e.numeric("encoder_acceleration", ea.ALL).withValueMin(0).withValueMax(100).withValueStep(1)
-            .withLabel("Encoder-Beschleunigung").withCategory("config"),
-        e.numeric("display_brightness", ea.ALL).withValueMin(0).withValueMax(100).withValueStep(1).withUnit("%")
-            .withLabel("Display-Helligkeit").withCategory("config"),
         e.numeric("led_brightness", ea.ALL).withValueMin(0).withValueMax(100).withValueStep(1).withUnit("%")
             .withLabel("LED-Helligkeit").withCategory("config"),
-        e.numeric("display_timeout", ea.ALL).withValueMin(0).withValueMax(3600).withValueStep(10).withUnit("s")
-            .withLabel("Display-Timeout").withDescription("0 = immer an").withCategory("config"),
     ],
     meta: {multiEndpoint: false},
     configure: async (device, coordinatorEp) => {

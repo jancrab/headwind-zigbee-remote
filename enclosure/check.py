@@ -7,7 +7,7 @@ Erwartete Berührungen (Teil liegt auf/in einem anderen) erzeugen ~0 mm³ und we
 import itertools, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-PARTS = ["body", "lid", "esp", "oled", "oledconn", "enc", "encconn", "btn", "knob", "profile", "bracket", "mountbolts", "usbplug"]
+PARTS = ["body", "lid", "inlay", "esp", "btn", "profile", "bracket", "mountbolts", "usbplug"]
 LIMIT = 0.5      # mm³ – darunter: Berührung
 MIN_THICK = 0.1  # mm – mittlere Dicke 2V/A darunter: aufeinanderliegende Flächen, keine Kollision
 
