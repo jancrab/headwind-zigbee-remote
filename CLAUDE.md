@@ -31,7 +31,7 @@ Projektkontext und verbindliche Entscheidungen. Sprache mit dem User: Deutsch, l
 - `Zigbee.connected()` wird nach Abriss nicht zurückgesetzt → Gate ist nur best effort.
 
 ## Zusatztasten (2026-11-17)
-- 2 Taster (GPIO21/22, LED GPIO2/3), Labels „SITZ“/„BEINE“ in `config.h`.
+- 2 Taster (GPIO21/22, LED GPIO2/3; Taster-LED ist 5-V-Typ mit eingebautem Vorwiderstand → direkt am GPIO, kein Extra-Widerstand), Labels „SITZ“/„BEINE“ in `config.h`.
 - Remote schaltet nichts selbst: Multistate-Input-Report auf EP 9/10 (`aux*_single/double/hold/sync`) → HA-Blueprint (`ha/blueprints/`) toggelt Ziel-Entity und schreibt Zustand auf den Multistate-Output desselben EPs zurück.
 - MSI auf EP 9/10 im Converter **nur binden, kein configureReporting** (periodische Reports wären Phantom-Tastendrücke). Converter filtert doppelte ZCL-Sequenznummern + 300-ms-Fenster.
 - **ZBOSS-Limit: max. 10 ZCL-Endpoints** (`ZB_ZCL_MAX_EP_NUMBER 10U`, vorkompiliert). EP 11+ werden nur app-seitig registriert, Report darauf → `esp_zigbee_zcl_command.c:263` Assertion → Bootloop. Layout jetzt: EP1 AO speed + AI rssi, EP3 BI connected + BO repair, EP5–8 Konfig, EP9/10 Tasten.

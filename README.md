@@ -19,7 +19,7 @@ Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind�
 - ESP32-C6 SuperMini (USB-C)
 - 1,5" OLED 128×128, SH1107, I2C
 - KY-040 Drehgeber mit Taster
-- 2× Taster 12 mm (Schließer, optional mit LED-Ring 3 V)
+- 2× Taster 12 mm (Schließer, optional mit LED-Ring 5 V)
 
 | Bauteil | Pin | ESP32-C6 |
 |---|---|---|
@@ -27,7 +27,7 @@ Physische Fernbedienung (Drehgeber + 1,5" OLED) für den Wahoo® KICKR Headwind�
 | KY-040 CLK / DT / SW | | GPIO18 / GPIO19 / GPIO20 |
 | Taste 1 (SITZ) | Kontakt → GND | GPIO21 |
 | Taste 2 (BEINE) | Kontakt → GND | GPIO22 |
-| LED Taste 1 / 2 | Anode über 68 Ω, Kathode → GND | GPIO2 / GPIO3 |
+| LED Taste 1 / 2 | Anode direkt (5-V-LED mit Vorwiderstand), Kathode → GND | GPIO2 / GPIO3 |
 
 Pinbelegung: siehe [`include/config.h`](include/config.h). **Verdrahtung, Schrauben, Reihenfolge:** [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md). Architektur: [`docs/architecture.md`](docs/architecture.md).
 

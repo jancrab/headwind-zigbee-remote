@@ -344,7 +344,6 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
             <tr><td>M3 × 10 Senkkopf, selbstschneidend</td><td class="mono">4</td></tr>
             <tr><td>M2 × 5 (OLED, optional)</td><td class="mono">4</td></tr>
             <tr><td>Taster 12 mm, Schließer, LED-Ring 3 V</td><td class="mono">2</td></tr>
-            <tr><td>Widerstand 68 Ω (LED-Ringe)</td><td class="mono">2</td></tr>
             <tr><td>Gummifüße Ø 10 mm</td><td class="mono">4</td></tr>
             <tr><td>Optional Profil-Konsole: 2× M6 × 12–16 + Nutenstein Nut 8, 2× M4 × 12 + Mutter</td><td class="mono">2</td></tr>
             <tr><td>Dupont-Kabel F/F</td><td class="mono">~10</td></tr>
@@ -369,7 +368,7 @@ ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70
           <tr><td>KY-040</td><td>+ / GND</td><td class="mono">3V3 / GND</td><td>nicht an 5 V</td></tr>
           <tr><td>Taste 1 „SITZ“</td><td>Kontakt</td><td class="mono">GPIO21 / GND</td><td>interner Pull-up, kein Widerstand nötig</td></tr>
           <tr><td>Taste 2 „BEINE“</td><td>Kontakt</td><td class="mono">GPIO22 / GND</td><td>interner Pull-up</td></tr>
-          <tr><td>LED-Ring 1 / 2</td><td>+ / −</td><td class="mono">GPIO2 / GPIO3, GND</td><td>3-V-Version, 68 Ω in Reihe; 12-V-Versionen leuchten an 3,3 V nicht</td></tr>
+          <tr><td>LED-Ring 1 / 2</td><td>+ / −</td><td class="mono">GPIO2 / GPIO3, GND</td><td>5-V-Version mit eingebautem Vorwiderstand, direkt am GPIO (an 3,3 V etwas dunkler); 12-V-Versionen leuchten nicht</td></tr>
           <tr><td>WS2812</td><td>DIN</td><td class="mono">GPIO8</td><td>onboard, Strapping-Pin</td></tr>
         </tbody>
       </table>

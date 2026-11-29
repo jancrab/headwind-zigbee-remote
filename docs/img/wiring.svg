@@ -60,17 +60,12 @@
   </g>
   <g fill="none" stroke-width="3">
     <path d="M610 285 H760" stroke="#16a085"/>
-    <path d="M610 315 H670" stroke="#d35400"/>
-    <path d="M700 315 H760" stroke="#d35400"/>
+    <path d="M610 315 H760" stroke="#d35400"/>
     <path d="M610 375 H760" stroke="#16a085"/>
-    <path d="M610 405 H670" stroke="#d35400"/>
-    <path d="M700 405 H760" stroke="#d35400"/>
+    <path d="M610 405 H760" stroke="#d35400"/>
   </g>
-  <g fill="#fff" stroke="#333" stroke-width="1.5">
-    <rect x="670" y="308" width="30" height="14" rx="2"/>
-    <rect x="670" y="398" width="30" height="14" rx="2"/>
-  </g>
-  <g font-size="11" fill="#333"><text x="685" y="302" text-anchor="middle">68 Ω</text><text x="685" y="392" text-anchor="middle">68 Ω</text></g>
+  <g font-size="11" fill="#333"><text x="685" y="308" text-anchor="middle">direkt</text><text x="685" y="398" text-anchor="middle">direkt</text></g>
+  <text x="760" y="248" fill="#666" font-size="11">5-V-LED, Vorwiderstand eingebaut</text>
   <text x="760" y="452" fill="#666" font-size="11">Taster-„C“ und LED − beider</text><text x="760" y="466" fill="#666" font-size="11">Tasten → GND-Sammelpunkt</text>
 
   <!-- GND / 3V3 bus -->

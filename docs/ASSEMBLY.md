@@ -13,9 +13,9 @@
 | GPIO6 / GPIO7 | OLED SDA / SCL | |
 | GPIO18 / 19 / 20 | KY-040 CLK / DT / SW | |
 | GPIO21 / GPIO22 | Taster 1 / 2 „NO“ | interner Pullup, Taster schaltet nach GND |
-| GPIO2 / GPIO3 | über 68 Ω an LED + von Taster 1 / 2 | nur bei Tastern mit 3-V-LED; ohne LED weglassen |
+| GPIO2 / GPIO3 | direkt an LED + von Taster 1 / 2 | 5-V-LED mit eingebautem Vorwiderstand, leuchtet an 3,3 V etwas schwächer; bei nackter 3-V-LED 68 Ω (rot/grün) bzw. 27 Ω (blau/weiß) davor |
 
-Litze 0,14–0,25 mm², zwischen Deckplatte und Boden 10–12 cm Länge lassen, damit sich die Deckplatte zum Verschrauben aufklappen lässt. Den 68-Ω-Widerstand direkt an die LED-Fahne löten und mit Schrumpfschlauch isolieren.
+Litze 0,14–0,25 mm², zwischen Deckplatte und Boden 10–12 cm Länge lassen, damit sich die Deckplatte zum Verschrauben aufklappen lässt.
 
 **OLED:** Die gerade Stiftleiste (Modulhöhe 11,3 mm) passt nicht ins Gehäuse. Entweder auslöten und eine gewinkelte Leiste einlöten (Stecker zeigt flach Richtung Knopf), oder die Stifte kürzen und Litzen direkt anlöten.
 
