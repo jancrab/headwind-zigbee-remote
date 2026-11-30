@@ -30,11 +30,11 @@ Die Deckplatte hält mit **8 Magneten 8 × 2 mm** (je 4 in Deckplatte und Gehäu
 | 1 | M3 × 5 + Scheibe DIN 9021 (Ø 9 × 0,8) | ESP-Klemmung hinter dem Platinenende |
 | – | Muttern liegen bei | Taster (12 mm) von unten an der Deckplatte |
 | 2 | M4 × 12 + Mutter | nur mit Profil-Konsole: Gehäuseboden → Ablage |
-| 2 | M6 × 12–16 + Nutenstein Nut 8 | nur mit Profil-Konsole: Konsole → 40×40-Profil |
+| 2 | M8 × 12–16 Zylinderkopf + Nutenstein M8, Nut 8 | nur mit Profil-Konsole: Konsole → 40×40-Profil |
 
 ## Druck
 
-Fertige Bambu-Projekte (X2D 0.4, 0.20mm Standard, Bambu PLA Basic, Textured PEI), neu erzeugen mit `enclosure/make_bambu_project.py` (braucht Bambu Studio und OpenSCAD):
+Jedes Projekt gibt es ohne und mit Griffmulde vorne (`*_griff.3mf`, passende STLs `*_griff.stl`); Deckplatte und Gehäuse aus derselben Variante nehmen. Fertige Bambu-Projekte (X2D 0.4, 0.20mm Standard, Bambu PLA Basic, Textured PEI), neu erzeugen mit `enclosure/make_bambu_project.py` (braucht Bambu Studio und OpenSCAD):
 
 - **Deckplatte** `enclosure/stl/fan_control_lid_2color.3mf`: Sichtseite aufs Bett, Schrift und Icons 0,6 mm tief (die ersten 3 Layer). Platte = Filament 1 (dunkel), Schrift/Icons = Filament 2 (weiß). Beide auf der linken Düse; im Filament-Dialog die echten AMS-Slots zuordnen. **Pause bei 3,2 mm:** 4 Magnete in die Taschen legen.
 - **Gehäuse + Profil-Konsole** `enclosure/stl/fan_control_body.3mf`: **Pause bei 26,8 mm** (2 Magnete in die vorderen Dome), **Pause bei 40,6 mm** (2 Magnete in die hinteren Dome).
@@ -48,5 +48,5 @@ Fertige Bambu-Projekte (X2D 0.4, 0.20mm Standard, Bambu PLA Basic, Textured PEI)
 1. **Deckplatte bestücken:** Die drei Taster von vorn einstecken und die Muttern von hinten anziehen. Reihenfolge von links: HEADWIND, FEET, SEAT.
 2. **Verdrahten** nach dem Schema oben. Vor dem Zuschrauben am offenen Aufbau flashen und testen.
 3. **ESP** zwischen die Seitenleisten legen und mit der USB-C-Buchse in den Ausschnitt der rechten Wand schieben. Hinten mit M3 × 5 und großer Scheibe festklemmen.
-4. Kabel ordnen, dann die **Deckplatte** aufsetzen, die Magnete ziehen sie auf die Dome. Abnehmen: an der Kante greifen und abheben.
-5. Optional **Profil-Konsole:** erst mit M6 am Profil festschrauben, dann die Remote mit abgenommener Deckplatte auf die Ablage setzen und von innen mit 2× M4 verschrauben.
+4. Kabel ordnen, dann die **Deckplatte** aufsetzen, die Magnete ziehen sie auf die Dome. Abnehmen: in der Griffmulde vorne unter die Kante greifen (Variante `_griff`) bzw. an der Kante abheben.
+5. Optional **Profil-Konsole:** erst mit 2× M8 am Profil festschrauben, dann die Remote mit abgenommener Deckplatte auf die Ablage setzen und von innen mit 2× M4 verschrauben.

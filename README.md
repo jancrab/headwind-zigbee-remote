@@ -47,7 +47,7 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 ## Gehäuse
 
-Pultgehäuse aus PLA (96 × 66 mm), Deckplatte mit 8 eingedruckten Magneten 8 × 2 mm statt Schrauben, in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Titel „FAN CONTROL“, Icons (Wind, Pedale, Rennsitz) und Beschriftung sind in die Deckplatte graviert, als eigener Einleger für den Zweifarbdruck. Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Passtest: [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
+Pultgehäuse aus PLA (96 × 66 mm), Deckplatte mit 8 eingedruckten Magneten 8 × 2 mm statt Schrauben, in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Titel „FAN CONTROL“, Icons (Headwind-Lüfter, Pedalbox, Rennschale) und Beschriftung sind in die Deckplatte graviert, als eigener Einleger für den Zweifarbdruck. Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Passtest: [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
 **Druckfertig für Bambu Studio:** [`enclosure/stl/fan_control_plate.3mf`](enclosure/stl/fan_control_plate.3mf) –
 Deckplatte (2 Teile: Platte + Schrift für die 2. Farbe), Gehäuse, Gravur-Passtest und Profil-Konsole auf einer
@@ -57,7 +57,7 @@ Deckplatte (2 Teile: Platte + Schrift für die 2. Farbe), Gehäuse, Gravur-Passt
 
 **Optional: Konsole für senkrechtes 40×40-Alu-Profil** – das Profil steht hinter der Remote.
 `stl/mount_bracket.stl` (Winkelkonsole: Platte mit Rippe für Nut 8, Ablage, Seitenrippen) + `stl/body_mount.stl`
-(Gehäuse mit 2 M4-Löchern im Boden). Konsole mit 2× M6 × 12–16 in Nutensteine (Köpfe von unten zugänglich),
+(Gehäuse mit 2 M4-Löchern im Boden). Konsole mit 2× M8 × 12–16 in Nutensteine M8 (Löcher 8,4 mm) (Köpfe von unten zugänglich),
 Remote mit 2× M4 × 12 von innen in Muttern unter der Ablage. Die Rückseite der Remote ist um `MOUNT_TILT` = 10°
 angehoben, das Bedienfeld steht 25° zum Fahrer. **USB-C sitzt an der rechten Seitenwand.**
 

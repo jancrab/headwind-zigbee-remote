@@ -5,6 +5,7 @@
                           [--filament "Bambu PLA Basic @BBL X2D 0.4 nozzle"]
       -> stl/fan_control_lid_2color.3mf   Deckplatte: lid.stl + lid_inlay.stl als ein Objekt, Teil 2 = Filament 2
       -> stl/fan_control_body.3mf         Gehäuse (body_mount) + Profil-Konsole, einfarbig
+      jeweils auch als *_griff.3mf mit Griffmulde vorne
 
 Bambu Studio (CLI) baut das Projekt (eigenes Format, Drucker/Profil/Filamente). Danach setzt das Skript
 Teil-Filamente, Farben, Filament-Zuordnung (beide auf die linke Düse) und die Pausen zum Einlegen der Magnete
@@ -189,10 +190,12 @@ def main():
     if not os.path.exists(BAMBU):
         sys.exit("Bambu Studio nicht gefunden (/Applications/BambuStudio.app)")
     lid_p, body_p = magnet_pauses()
-    build({"stls": ["lid", "lid_inlay"], "assemble": True, "name": "Deckplatte FAN CONTROL", "out": "fan_control_lid_2color.3mf",
-           "colors": [COLOR_BASE, COLOR_TEXT], "part_filament": {"lid_inlay": 2}, "pauses": lid_p}, args)
-    build({"stls": ["body_mount", "mount_bracket"], "out": "fan_control_body.3mf",
-           "colors": [COLOR_BASE], "pauses": body_p}, args)
+    for sfx in ("", "_griff"):   # ohne / mit Griffmulde
+        build({"stls": ["lid" + sfx, "lid_inlay"], "assemble": True, "name": "Deckplatte FAN CONTROL",
+               "out": f"fan_control_lid_2color{sfx}.3mf", "colors": [COLOR_BASE, COLOR_TEXT],
+               "part_filament": {"lid_inlay": 2}, "pauses": lid_p}, args)
+        build({"stls": ["body_mount" + sfx, "mount_bracket"], "out": f"fan_control_body{sfx}.3mf",
+               "colors": [COLOR_BASE], "pauses": body_p}, args)
 
 
 if __name__ == "__main__":

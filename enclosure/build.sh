@@ -7,8 +7,12 @@ IMG=../docs/img
 mkdir -p stl "$IMG"
 R=(--backend=manifold --render --colorscheme=Tomorrow)
 
+# ohne Griffmulde: <teil>.stl, mit Griffmulde: <teil>_griff.stl (nur Gehäuse und Deckplatte unterscheiden sich)
 for p in body body_mount mount_bracket lid lid_inlay fittest fittest_inlay; do
-  openscad -D "part=\"$p\"" --backend=manifold -o "stl/$p.stl" "$SCAD" &
+  openscad -D "part=\"$p\"" -D GRIP=false --backend=manifold -o "stl/$p.stl" "$SCAD" &
+done
+for p in body body_mount lid; do
+  openscad -D "part=\"$p\"" -D GRIP=true --backend=manifold -o "stl/${p}_griff.stl" "$SCAD" &
 done
 openscad -D 'part="assembly"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,28,55,0,330,250 -o "$IMG/render_assembly.png" "$SCAD" &
 openscad -D 'part="exploded"' "${R[@]}" --imgsize=1600,1200 --camera=0,42,45,60,0,330,300 -o "$IMG/render_exploded.png" "$SCAD" &
@@ -31,4 +35,6 @@ wait
 ./check.py
 # Druckplatte für Bambu Studio (prüft auch, dass alle Netze geschlossen sind)
 ./make_3mf.py
+# Bambu-Projekte (nur wenn Bambu Studio installiert ist)
+[ -x /Applications/BambuStudio.app/Contents/MacOS/BambuStudio ] && ./make_bambu_project.py
 echo "fertig: stl/ + $IMG/"

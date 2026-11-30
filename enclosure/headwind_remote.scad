@@ -42,6 +42,13 @@ BOSS_INSET = 7.4;   // Magnetmitte ab Außenkante
 LID_BOSS_D = 10.3;  // Verdickung unter der Deckplatte
 LID_BOSS_H = MAG_SKIN + MAG_H + MAG_COVER - LID_T;   // Überstand unter LID_T
 
+// Griffmulde vorne mittig: Mulde in der Frontwand unter der Deckplattenkante + flache Fase unter der Deckplatte
+GRIP       = true;
+GRIP_W     = 26;    // Breite
+GRIP_D     = 1.6;   // Tiefe in die Wand (Wand 2,4)
+GRIP_H     = 6;     // Höhe unter der Deckplatte
+GRIP_LID   = 1.0;   // Tiefe der Fase in die Deckplatten-Unterseite
+
 // ---------------- ESP32-C6 SuperMini ----------------
 ESP_W   = 18.1;    // gemessen
 ESP_L   = 26.1;    // gemessen (inkl. USB-C-Seite)
@@ -84,7 +91,7 @@ assert(BTN_PITCH + BTN_NUT_D/2 < W/2 - WALL - FIT - 1.6, "Taster-Mutter kollidie
 
 // ---------------- Optional: Konsole für senkrechtes 40×40-Alu-Profil ----------------
 // Profil steht senkrecht HINTER der Remote (Nut zeigt zur Remote). Separate Winkelkonsole:
-// senkrechte Platte mit Rippe + 2× M6 in Nutensteine, Ablage unter der Remote, 2× M4 von innen
+// senkrechte Platte mit Rippe + 2× M8 in Nutensteine, Ablage unter der Remote, 2× M4 von innen
 // durch den Gehäuseboden in Muttern unter der Ablage. USB-C ist an der rechten Seitenwand.
 MOUNT        = false;
 MOUNT_TILT   = 10;     // Rückseite der Remote höher (°) -> Bedienfeld 15° + 10° = 25° zum Fahrer
@@ -99,9 +106,9 @@ SHELF_T      = 6;
 SHELF_Y0     = 18;     // Ablage beginnt hier (y) und reicht bis zur Platte
 SHELF_W      = 56;
 GUSSET_T     = 5;
-MOUNT_BOLT_D = 6.6;    // M6 Durchgang
+MOUNT_BOLT_D = 8.4;    // M8 Durchgang (Nutensteine M8, Nut 8)
 MOUNT_BOLT_Z = [-22, -60];
-MOUNT_HEAD_D = 10.5;
+MOUNT_HEAD_D = 13.5;   // Zylinderkopf M8 (DIN 912: 13)
 FLOOR_SCREWS = [[-20, 26], [0, 52]];  // M4 durch den Gehäuseboden (x, y)
 M4_D         = 4.5;
 M4_NUT_AF    = 7.0;
@@ -185,6 +192,7 @@ module body() {
         espClampHole();
         translate([W/2 - WALL/2, ESP_Y, USB_Z])
             rotate([0, 90, 0]) roundedRect([USB_H, USB_W], 2, WALL + 2, center = true);
+        if (GRIP) translate([0, 0, H_FRONT]) scale([GRIP_W/2, GRIP_D, GRIP_H]) sphere(1, $fn = 96);
         // Gummifüße Ø10 × 0,8
         for (sx = [-1, 1], y = [10, D - 10])
             translate([sx * (W/2 - 10), y, -0.01]) cylinder(d = 10.4, h = 0.8);
@@ -230,39 +238,41 @@ module stroke(pts, w) {
     for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) circle(d = w, $fn = 24); translate(pts[i + 1]) circle(d = w, $fn = 24); }
 }
 
-module iconWind() {   // Headwind: drei Windlinien, oben/unten eingerollt
-    w = 1.5;
-    translate([1, 0]) {
-        stroke(concat([[-7.5, 3.6], [1.5, 3.6]], arc([1.5, 6.1], 2.5, -90, 180)), w);
-        stroke([[-8, 0], [6.5, 0]], w);
-        stroke(concat([[-7, -3.6], [2.5, -3.6]], arc([2.5, -6.1], 2.5, 90, -180)), w);
+module iconWind() {   // KICKR-Headwind-Lüfter von vorn: Turm mit Luftschlitz, zwei gespreizte Beine
+    half = [[0, 8.2], [1.7, 8.0], [2.7, 7.0], [3.1, 5.2], [4.0, 1.0], [6.0, -3.6], [7.8, -7.8],
+            [4.6, -7.8], [2.6, -4.2], [0, -3.4]];
+    shape = concat(half, [for (i = [len(half) - 2 : -1 : 1]) [-half[i][0], half[i][1]]]);
+    difference() {
+        offset(r = 0.6) offset(delta = -0.6) polygon(shape);
+        // Luftschlitz mit drei Lamellen
+        difference() {
+            translate([0, 3.6]) offset(r = 0.6) square([3.0 - 1.2, 6.0 - 1.2], center = true);
+            for (y = [2.1, 3.6, 5.1]) translate([0, y]) square([4, 0.7], center = true);
+        }
+        // Fugen zwischen Turm und Beinen
+        for (sx = [-1, 1]) stroke([[sx * 3.4, -0.6], [sx * 5.3, -5.6]], 0.7);
     }
 }
 
-module iconSeat() {   // Rennsitz (Schalensitz) von vorn: Kopfstütze, Gurtschlitze, Seitenwangen
-    half = [[0, 8.2], [2.6, 8.2], [3.2, 7.6], [3.2, 4.4], [5.6, 4.0], [7, 2.8], [7, -0.6], [5.8, -2.6], [7, -4.2], [7, -7.8], [0, -7.8]];
+module iconSeat() {   // Rennschale von vorn: Kopfteil mit zwei Gurtschlitzen, Schulter- und Hüftwangen, Sitzkissen
+    half = [[0, 8.2], [2.4, 8.2], [3.3, 7.5], [3.5, 5.2], [5.4, 4.5], [6.3, 3.0], [5.8, 0.0],
+            [6.8, -2.8], [7.0, -5.8], [6.0, -7.8], [0, -7.8]];
     shape = concat(half, [for (i = [len(half) - 2 : -1 : 1]) [-half[i][0], half[i][1]]]);
     difference() {
         offset(r = 0.7) offset(delta = -0.7) polygon(shape);
-        for (sx = [-1, 1]) translate([sx * 1.6, 6.2]) offset(r = 0.4) square([0.5, 1.9], center = true);   // Gurtschlitze
-        translate([0, -3.4]) square([10.4, 0.8], center = true);                                            // Sitzfläche / Lehne
-        for (sx = [-1, 1]) translate([sx * 4.6, 0.6]) square([0.8, 5.4], center = true);                   // Seitenwangen
+        for (sx = [-1, 1]) translate([sx * 1.4, 6.3]) offset(r = 0.5) square([0.3, 1.0], center = true);   // Gurtschlitze
+        for (sx = [-1, 1]) stroke([[sx * 3.3, 3.4], [sx * 3.0, 0.0], [sx * 3.4, -4.4]], 0.7);              // Nähte Wangen
+        stroke([[-3.4, -4.4], [3.4, -4.4]], 0.7);                                                          // Lehne / Sitzkissen
     }
 }
 
-module iconPedals() {  // Kettenblatt mit Kurbel und zwei Pedalen; vordere Kurbel liegt mit Spalt über dem Blatt
-    arm = [[0, 0], [5.6, -5.6]];
-    difference() {
-        union() {
-            difference() { circle(r = 4.4); circle(r = 2.9); }
-            for (i = [0 : 11]) rotate(i * 30 + 15) translate([4.6, 0]) square([1.4, 1.1], center = true);   // Zähne
-            stroke([[-3.4, 3.4], [-5.6, 5.6]], 1.8);                     // hintere Kurbel (hinter dem Blatt)
-        }
-        offset(delta = 0.7) stroke(arm, 1.8);                           // Spalt um die vordere Kurbel
+module iconPedals() {  // Pedalbox von vorn: Kupplung, Bremse, Gas auf einer Grundplatte
+    pedals = [[-5.0, 3.4, 1.6, 6.2], [-0.8, 3.4, 1.6, 6.2], [4.8, 2.8, 0.8, 8.0]];   // x, Breite, y unten, y oben
+    for (p = pedals) {
+        translate([p[0] - p[1]/2, p[2]]) offset(r = 0.7) offset(delta = -0.7) square([p[1], p[3] - p[2]]);
+        stroke([[p[0], p[2] + 0.5], [p[0], -5.4]], 1.2);
     }
-    stroke(arm, 1.8);
-    circle(r = 1.7);                                                    // Kurbelschraube
-    for (p = [[5.6, -5.6], [-5.6, 5.6]]) translate(p) offset(r = 0.6) square([4.4, 1.2], center = true);
+    translate([-8, -7.8]) offset(r = 0.6) offset(delta = -0.6) square([16, 2.0]);
 }
 
 module icon(i) {
@@ -308,6 +318,7 @@ module lid() {
             for (i = [0 : len(BTN_NAMES) - 1]) translate([btnX(i), BTN_Y, -5]) cylinder(d = BTN_HOLE, h = 10);
             // Gravur
             translate([0, 0, LID_T - ENGRAVE]) linear_extrude(ENGRAVE + 1) graphics2D();
+            if (GRIP) scale([GRIP_W/2, GRIP_D, GRIP_LID]) sphere(1, $fn = 96);
             // Magnettaschen (geschlossen, Sichtseite liegt beim Druck unten)
             bossPositions() translate([0, 0, LID_T - MAG_SKIN - MAG_H]) cylinder(d = MAG_D, h = MAG_H);
         }
@@ -350,7 +361,7 @@ module mountBoltDummy() {
     color("#555") {
         for (z = MOUNT_BOLT_Z) plateFrame() translate([0, 0, z]) {
             translate([0, -6, 0]) rotate([-90, 0, 0]) cylinder(d = MOUNT_HEAD_D, h = 6);
-            rotate([-90, 0, 0]) cylinder(d = 5.8, h = PLATE_T + MOUNT_RIB_H + 1.5);
+            rotate([-90, 0, 0]) cylinder(d = 7.8, h = PLATE_T + MOUNT_RIB_H + 1.5);
         }
         for (p = FLOOR_SCREWS) translate([p[0], p[1], FLOOR]) cylinder(d = 7, h = 4);
     }
