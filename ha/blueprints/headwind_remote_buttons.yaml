@@ -19,17 +19,11 @@ blueprint:
       input:
         remote:
           name: Remote
-          description: Die Headwind Remote aus Zigbee2MQTT.
+          description: Die Headwind Remote aus Zigbee2MQTT (Z2M mit Standard-base_topic „zigbee2mqtt“).
           selector:
             device:
               filter:
                 - integration: mqtt
-        base_topic:
-          name: Z2M-Basis-Topic
-          description: Nur ändern, wenn in Z2M ein anderes base_topic als „zigbee2mqtt“ eingestellt ist.
-          default: zigbee2mqtt
-          selector:
-            text: {}
     seat_section:
       name: SEAT (rechts)
       icon: mdi:car-seat
@@ -77,7 +71,7 @@ mode: queued
 max: 10
 
 trigger_variables:
-  base_topic: !input base_topic
+  base_topic: zigbee2mqtt
 
 triggers:
   # Tastenaktion: alle Z2M-Geräte abonnieren (Trigger-Templates kennen device_attr nicht),

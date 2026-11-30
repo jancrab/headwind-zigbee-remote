@@ -19,8 +19,8 @@ Tasten-LED ◀──Zigbee── Z2M  aux1_state: ON ◀── Blueprint ◀─�
    (das Repo ist privat – dann die Datei nach `/config/blueprints/automation/headwind/` kopieren und HA neu laden).
 3. **Eine** Automation aus dem Blueprint anlegen (HA ≥ 2024.6 wegen der Eingabe-Abschnitte):
    - **Remote**: das Z2M-Gerät auswählen (Liste zeigt alle MQTT-Geräte). Das Topic ergibt sich aus dem
-     Gerätenamen = Friendly Name und folgt Umbenennungen in Z2M automatisch. Ein anderes
-     `base_topic` als `zigbee2mqtt` im Feld darunter eintragen.
+     Gerätenamen = Friendly Name und folgt Umbenennungen in Z2M automatisch. Vorausgesetzt ist das
+     Standard-`base_topic` `zigbee2mqtt` (sonst `trigger_variables.base_topic` im Blueprint ändern).
    - **Lüfter SEAT** und **Lüfter FEET**: z. B. `switch.sitzluefter` und `switch.fussluefter`
    - optional je Taste Aktionen für Doppelklick und langen Druck (z. B. Lüfter auf Stufe 3)
 
