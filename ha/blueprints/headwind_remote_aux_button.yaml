@@ -21,7 +21,6 @@
           device:
             filter:
               - integration: mqtt
-                manufacturer: DIY
       base_topic:
         name: Z2M-Basis-Topic
         description: Nur ändern, wenn in Z2M ein anderes base_topic als „zigbee2mqtt“ eingestellt ist.
