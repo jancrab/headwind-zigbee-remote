@@ -1,0 +1,154 @@
+blueprint:
+  name: Headwind Remote – SEAT und FEET schalten Lüfter
+  description: >
+    Verbindet die Zusatztasten SEAT und FEET der Headwind Zigbee Remote mit je einem Lüfter in Home Assistant.
+    Eine Automation für beide Tasten.
+
+    * **Kurz drücken:** Lüfter umschalten (an/aus).
+
+    * **Doppelklick / lang drücken:** frei wählbare Aktionen (optional).
+
+    * **Status:** Jeder Zustandswechsel eines Lüfters wird an die Remote gemeldet, die Tasten-LED
+      zeigt also den echten Zustand – auch wenn der Lüfter woanders geschaltet wird.
+  domain: automation
+  source_url: https://github.com/jancrab/headwind-zigbee-remote/blob/main/ha/blueprints/headwind_remote_buttons.yaml
+  input:
+    remote_section:
+      name: Remote
+      icon: mdi:remote
+      input:
+        remote:
+          name: Remote
+          description: Die Headwind Remote aus Zigbee2MQTT.
+          selector:
+            device:
+              filter:
+                - integration: mqtt
+        base_topic:
+          name: Z2M-Basis-Topic
+          description: Nur ändern, wenn in Z2M ein anderes base_topic als „zigbee2mqtt“ eingestellt ist.
+          default: zigbee2mqtt
+          selector:
+            text: {}
+    seat_section:
+      name: SEAT (rechts)
+      icon: mdi:car-seat
+      input:
+        seat_target:
+          name: Lüfter SEAT
+          description: Wird per Kurzdruck auf SEAT umgeschaltet, Zustand erscheint auf der SEAT-LED.
+          selector:
+            entity:
+              filter:
+                - domain: [switch, fan, light, input_boolean]
+        seat_double:
+          name: SEAT doppelt (optional)
+          default: []
+          selector:
+            action: {}
+        seat_hold:
+          name: SEAT lang (optional)
+          default: []
+          selector:
+            action: {}
+    feet_section:
+      name: FEET (Mitte)
+      icon: mdi:foot-print
+      input:
+        feet_target:
+          name: Lüfter FEET
+          description: Wird per Kurzdruck auf FEET umgeschaltet, Zustand erscheint auf der FEET-LED.
+          selector:
+            entity:
+              filter:
+                - domain: [switch, fan, light, input_boolean]
+        feet_double:
+          name: FEET doppelt (optional)
+          default: []
+          selector:
+            action: {}
+        feet_hold:
+          name: FEET lang (optional)
+          default: []
+          selector:
+            action: {}
+
+mode: queued
+max: 10
+
+trigger_variables:
+  base_topic: !input base_topic
+
+triggers:
+  # Tastenaktion: alle Z2M-Geräte abonnieren (Trigger-Templates kennen device_attr nicht),
+  # nur aux1_*/aux2_* durchlassen; welches Gerät, prüft die Bedingung unten.
+  - trigger: mqtt
+    topic: "{{ base_topic }}/+"
+    value_template: >-
+      {{ 'aux' if (((value_json.action if value_json is mapping else '') or '') | string) is match('aux[12]_') else '' }}
+    payload: aux
+    id: action
+  # Lüfter hat sich geändert (egal wodurch) -> Status an die Remote
+  - trigger: state
+    entity_id: !input seat_target
+    to: ~
+    id: status_aux1
+  - trigger: state
+    entity_id: !input feet_target
+    to: ~
+    id: status_aux2
+  - trigger: homeassistant
+    event: start
+    id: status_all
+  # Sicherheitsnetz, falls eine Statusmeldung verloren ging
+  - trigger: time_pattern
+    minutes: "/15"
+    id: status_all
+
+variables:
+  remote: !input remote
+  seat_target: !input seat_target
+  feet_target: !input feet_target
+  targets: "{{ {'aux1': seat_target, 'aux2': feet_target} }}"
+  # Z2M benennt das HA-Gerät nach dem Friendly Name (device_attr 'name' ignoriert Umbenennungen in HA)
+  z2m_topic: "{{ base_topic ~ '/' ~ device_attr(remote, 'name') }}"
+  action: "{{ trigger.payload_json.action if trigger.id == 'action' else '' }}"
+  button: "{{ action.split('_')[0] }}"
+  # Welche Tasten-LEDs bekommen ihren Status?
+  report: >-
+    {{ ['aux1', 'aux2'] if trigger.id == 'status_all'
+       else [trigger.id[7:]] if trigger.id in ['status_aux1', 'status_aux2']
+       else [button] if action.endswith('_sync')
+       else [] }}
+  state_payload: >-
+    {%- set ns = namespace(items=[]) -%}
+    {%- for b in report -%}
+      {%- set ns.items = ns.items + [(b ~ '_state', 'ON' if is_state(targets[b], 'on') else 'OFF')] -%}
+    {%- endfor -%}
+    {{ dict(ns.items) | to_json }}
+
+conditions:
+  - "{{ trigger.id != 'action' or trigger.topic == z2m_topic }}"
+
+actions:
+  - choose:
+      - conditions: "{{ action.endswith('_single') }}"
+        sequence:
+          - action: homeassistant.toggle
+            target:
+              entity_id: "{{ targets[button] }}"
+          # Kein Statusbefehl hier: der State-Trigger meldet den neuen Zustand, sobald er wirklich da ist.
+      - conditions: "{{ action == 'aux1_double' }}"
+        sequence: !input seat_double
+      - conditions: "{{ action == 'aux1_hold' }}"
+        sequence: !input seat_hold
+      - conditions: "{{ action == 'aux2_double' }}"
+        sequence: !input feet_double
+      - conditions: "{{ action == 'aux2_hold' }}"
+        sequence: !input feet_hold
+      - conditions: "{{ report | count > 0 }}"
+        sequence:
+          - action: mqtt.publish
+            data:
+              topic: "{{ z2m_topic }}/set"
+              payload: "{{ state_payload }}"
