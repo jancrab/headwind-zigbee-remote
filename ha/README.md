@@ -17,7 +17,7 @@ Tasten-LED ◀──Zigbee── Z2M  aux1_state: ON ◀── Blueprint ◀─�
 2. Blueprint importieren: Einstellungen → Automationen → Blueprints → **Blueprint importieren** mit
    `https://github.com/jancrab/headwind-zigbee-remote/blob/main/ha/blueprints/headwind_remote_buttons.yaml`
    (das Repo ist privat – dann die Datei nach `/config/blueprints/automation/headwind/` kopieren und HA neu laden).
-3. **Eine** Automation aus dem Blueprint anlegen (HA ≥ 2024.6 wegen der Eingabe-Abschnitte):
+3. **Eine** Automation aus dem Blueprint anlegen (HA ≥ 2024.10; Friendly Name der Remote ohne „/“):
    - **Remote**: das Z2M-Gerät auswählen (Liste zeigt alle MQTT-Geräte). Das Topic ergibt sich aus dem
      Gerätenamen = Friendly Name und folgt Umbenennungen in Z2M automatisch. Vorausgesetzt ist das
      Standard-`base_topic` `zigbee2mqtt` (sonst `trigger_variables.base_topic` im Blueprint ändern).
@@ -33,7 +33,7 @@ Tasten-LED ◀──Zigbee── Z2M  aux1_state: ON ◀── Blueprint ◀─�
 | Keine Antwort in 3 s | Anzeige springt zurück | – (HA/Z2M offline oder Lüfter reagiert nicht) |
 | Lüfter woanders geschaltet | Anzeige folgt | meldet `auxN_state` |
 | Remote startet / joint neu | sendet `auxN_sync`, LED aus bis Antwort | meldet `auxN_state` |
-| HA-Start, alle 15 min | – | meldet `auxN_state` (Sicherheitsnetz) |
+| Z2M/HA-Start, alle 15 min | – | meldet `auxN_state` (Sicherheitsnetz) |
 
 ## Beschriftung
 

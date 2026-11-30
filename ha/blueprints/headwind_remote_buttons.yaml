@@ -10,6 +10,9 @@ blueprint:
 
     * **Status:** Jeder Zustandswechsel eines Lüfters wird an die Remote gemeldet, die Tasten-LED
       zeigt also den echten Zustand – auch wenn der Lüfter woanders geschaltet wird.
+
+    Voraussetzungen: Home Assistant ≥ 2024.10, Z2M mit base_topic „zigbee2mqtt“,
+    Friendly Name der Remote ohne „/“.
   domain: automation
   source_url: https://github.com/jancrab/headwind-zigbee-remote/blob/main/ha/blueprints/headwind_remote_buttons.yaml
   input:
@@ -91,8 +94,11 @@ triggers:
     entity_id: !input feet_target
     to: ~
     id: status_aux2
-  - trigger: homeassistant
-    event: start
+  # Z2M (neu) gestartet; die retained Meldung kommt auch beim HA-Start, sobald MQTT verbunden ist
+  - trigger: mqtt
+    topic: "{{ base_topic }}/bridge/state"
+    value_template: "{{ value_json.state if value_json is mapping else value }}"
+    payload: online
     id: status_all
   # Sicherheitsnetz, falls eine Statusmeldung verloren ging
   - trigger: time_pattern
@@ -114,12 +120,6 @@ variables:
        else [trigger.id[7:]] if trigger.id in ['status_aux1', 'status_aux2']
        else [button] if action.endswith('_sync')
        else [] }}
-  state_payload: >-
-    {%- set ns = namespace(items=[]) -%}
-    {%- for b in report -%}
-      {%- set ns.items = ns.items + [(b ~ '_state', 'ON' if is_state(targets[b], 'on') else 'OFF')] -%}
-    {%- endfor -%}
-    {{ dict(ns.items) | to_json }}
 
 conditions:
   - "{{ trigger.id != 'action' or trigger.topic == z2m_topic }}"
@@ -145,4 +145,9 @@ actions:
           - action: mqtt.publish
             data:
               topic: "{{ z2m_topic }}/set"
-              payload: "{{ state_payload }}"
+              payload: >-
+                {%- set ns = namespace(items=[]) -%}
+                {%- for b in report -%}
+                  {%- set ns.items = ns.items + [(b ~ '_state', 'ON' if is_state(targets[b], 'on') else 'OFF')] -%}
+                {%- endfor -%}
+                {{ dict(ns.items) | to_json }}
