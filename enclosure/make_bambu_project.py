@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Bambu-Studio-Projekt für den Zweifarbdruck der Deckplatte bauen.
+"""Bambu-Studio-Projekte für Deckplatte (zweifarbig) und Gehäuse bauen, mit Druckpausen für die Magnete.
 
   ./make_bambu_project.py [--printer "Bambu Lab X2D 0.4 nozzle"] [--process "0.20mm Standard @BBL X2D"]
-                          [--filament "Bambu PETG Basic @BBL X2D 0.4 nozzle"]
-      -> stl/fan_control_lid_2color.3mf
+                          [--filament "Bambu PLA Basic @BBL X2D 0.4 nozzle"]
+      -> stl/fan_control_lid_2color.3mf   Deckplatte: lid.stl + lid_inlay.stl als ein Objekt, Teil 2 = Filament 2
+      -> stl/fan_control_body.3mf         Gehäuse (body_mount) + Profil-Konsole, einfarbig
 
-Bambu Studio (CLI) baut aus lid.stl + lid_inlay.stl ein Objekt mit zwei Teilen (eigenes Projektformat,
-Drucker/Profil/2× PETG). Danach setzt das Skript Teil 2 (Schrift/Icons) auf Filament 2, die Farben und die
-Filament-Zuordnung (beide auf die linke Düse, PETG Basic ist beim X2D nur für die Direct-Drive-Düse freigegeben)
-und lässt Bambu Studio das Projekt testweise slicen.
+Bambu Studio (CLI) baut das Projekt (eigenes Format, Drucker/Profil/Filamente). Danach setzt das Skript
+Teil-Filamente, Farben, Filament-Zuordnung (beide auf die linke Düse) und die Pausen zum Einlegen der Magnete
+(Höhen aus dem SCAD, echo "MAGNET_PAUSE") und lässt Bambu Studio jedes Projekt testweise slicen.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 
@@ -17,7 +17,7 @@ BAMBU = "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio"
 SYSDIR = os.path.expanduser("~/Library/Application Support/BambuStudio/system/BBL")
 
 COLOR_BASE = "#2B2E33"   # Deckplatte / Gehäuse
-COLOR_TEXT = "#F2F2F2"   # Schrift + Icons
+COLOR_TEXT = "#FFFFFF"   # Schrift + Icons (weißes PLA)
 
 sys.path.insert(0, HERE)
 from make_3mf import read_stl, check_manifold  # noqa: E402
@@ -43,7 +43,7 @@ def resolve(kind, name):
     return d
 
 
-def write_settings(tmp, args):
+def write_settings(tmp, args, colors):
     files = {}
     m = resolve("machine", args.printer); m["from"] = "system"; m["is_custom_defined"] = "0"
     p = resolve("process", args.process); p["from"] = "system"; p["is_custom_defined"] = "0"
@@ -51,7 +51,7 @@ def write_settings(tmp, args):
         files[key] = os.path.join(tmp, f"{key}.json")
         json.dump(d, open(files[key], "w"), indent=1)
     fil = []
-    for i, col in enumerate((COLOR_BASE, COLOR_TEXT)):
+    for i, col in enumerate(colors):
         f = resolve("filament", args.filament); f["from"] = "system"; f["is_custom_defined"] = "0"
         f["default_filament_colour"] = [col]
         fil.append(os.path.join(tmp, f"filament{i + 1}.json"))
@@ -60,30 +60,42 @@ def write_settings(tmp, args):
     return files
 
 
-def patch_project(src, dst):
-    """Teil lid_inlay -> Filament 2, Farben + Filament-Zuordnung setzen."""
+def pause_xml(heights, mode):
+    """Druckpausen (Typ 1 = PausePrint) vor dem Layer mit print_z = h."""
+    rows = "".join(f'<layer top_z="{h:.2f}" type="1" extruder="1" color="" extra="" gcode="M400 U1"/>\n' for h in heights)
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="1"/>\n'
+            f'{rows}<mode value="{mode}"/>\n</plate>\n</custom_gcodes_per_layer>\n').encode()
+
+
+def patch_project(src, dst, proj):
+    """Teil-Filamente, Farben, Filament-Zuordnung und Pausen setzen."""
+    colors, n_fil = proj["colors"], len(proj["colors"])
     zin = zipfile.ZipFile(src)
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
         for n in zin.namelist():
             data = zin.read(n)
+            if n == "Metadata/custom_gcode_per_layer.xml":
+                continue
             if n == "Metadata/model_settings.config":
                 t = data.decode()
-                t, k = re.subn(r'(value="lid_inlay\.stl"/>.*?key="extruder" value=")\d(")', r"\g<1>2\2", t, flags=re.S)
-                if k != 1:
-                    sys.exit("Teil lid_inlay nicht im Projekt gefunden")
-                t = t.replace('value="Assembly"', 'value="Deckplatte FAN CONTROL"')
+                for part, ext in proj.get("part_filament", {}).items():
+                    t, k = re.subn(rf'(value="{part}\.stl"/>.*?key="extruder" value=")\d(")', rf"\g<1>{ext}\2", t, flags=re.S)
+                    if k != 1:
+                        sys.exit(f"Teil {part} nicht im Projekt gefunden")
+                if proj.get("name"):
+                    t = t.replace('value="Assembly"', f'value="{proj["name"]}"')
                 t = t.replace('key="filament_map_mode" value="Auto For Flush"', 'key="filament_map_mode" value="Manual"')
                 if 'key="filament_maps"' not in t:
-                    t = t.replace('    <metadata key="gcode_file"', '    <metadata key="filament_maps" value="1 1"/>\n'
-                                  '    <metadata key="filament_volume_maps" value="0 0"/>\n    <metadata key="gcode_file"', 1)
+                    t = t.replace('    <metadata key="gcode_file"', f'    <metadata key="filament_maps" value="{" ".join(["1"] * n_fil)}"/>\n'
+                                  f'    <metadata key="filament_volume_maps" value="{" ".join(["0"] * n_fil)}"/>\n    <metadata key="gcode_file"', 1)
                 data = t.encode()
             elif n == "Metadata/project_settings.config":
                 d = json.loads(data)
-                for key, v in list(d.items()):   # Filament-Listen auf 2 Einträge bringen
-                    if isinstance(v, list) and len(v) == 1 and key.startswith("filament"):
-                        d[key] = v * 2
-                d["filament_colour"] = [COLOR_BASE, COLOR_TEXT]
-                d["filament_map"] = ["1", "1"]
+                for key, v in list(d.items()):   # Filament-Listen auf n Einträge bringen
+                    if isinstance(v, list) and len(v) == 1 and key.startswith("filament") and n_fil > 1:
+                        d[key] = v * n_fil
+                d["filament_colour"] = list(colors)
+                d["filament_map"] = ["1"] * n_fil
                 d["filament_map_mode"] = "Manual"
                 d["curr_bed_type"] = "Textured PEI Plate"
                 # Düsen-Info für beide Extruder (sonst bricht der X2D-Slice ab)
@@ -99,6 +111,9 @@ def patch_project(src, dst):
                         d[key] = ["Standard#1"] * n_ext
                 data = json.dumps(d, indent=4).encode()
             zout.writestr(n, data)
+        if proj["pauses"]:
+            zout.writestr("Metadata/custom_gcode_per_layer.xml",
+                          pause_xml(proj["pauses"], "MultiAsSingle" if n_fil > 1 else "SingleExtruder"))
 
 
 def run(cmd):
@@ -109,41 +124,75 @@ def run(cmd):
     return r
 
 
+def magnet_pauses():
+    """Pausenhöhen aus dem SCAD (echo MAGNET_PAUSE lid=.. body=..,..)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "x.echo")
+        subprocess.run(["openscad", "-o", out, os.path.join(HERE, "headwind_remote.scad")], capture_output=True)
+        m = re.search(r"MAGNET_PAUSE lid=([\d.]+) body=([\d.]+),([\d.]+)", open(out).read())
+    if not m:
+        sys.exit("MAGNET_PAUSE nicht im SCAD-echo gefunden")
+    return [float(m.group(1))], sorted({float(m.group(2)), float(m.group(3))})
+
+
+def build(proj, args):
+    stls = [os.path.join(HERE, "stl", f"{n}.stl") for n in proj["stls"]]
+    for f in stls:
+        check_manifold(os.path.basename(f), read_stl(f)[1])
+    out = os.path.join(HERE, "stl", proj["out"])
+    with tempfile.TemporaryDirectory() as tmp:
+        s = write_settings(tmp, args, proj["colors"])
+        load = ["--load-settings", f'{s["machine"]};{s["process"]}', "--load-filaments", ";".join(s["filaments"]),
+                "--curr-bed-type", "Textured PEI Plate"]
+        layout = ["--assemble"] if proj.get("assemble") else ["--arrange", "1"]
+        run([BAMBU] + load + layout + ["--outputdir", tmp, "--export-3mf", "asm.3mf"] + stls)
+        patch_project(os.path.join(tmp, "asm.3mf"), out, proj)
+        print(f"{os.path.relpath(out, HERE)}  ({os.path.getsize(out) / 1024:.0f} KB)")
+
+        # Kontrolle: Projekt neu laden und slicen. Der G-Code-Export mit Filamentwechsel scheitert im CLI für den
+        # X2D (Bambu-CLI-Grenze), dann zählt, dass das Slicen mit allen Teilen + Filamenten durchläuft.
+        r = subprocess.run([BAMBU, "--debug", "3"] + load + ["--slice", "0", "--outputdir", tmp, "--export-3mf", "chk.3mf", out],
+                           capture_output=True, text=True)
+        log = r.stdout + r.stderr
+        with zipfile.ZipFile(out) as z:
+            ms = z.read("Metadata/model_settings.config").decode()
+        parts = re.findall(r'key="name" value="([^"]+\.stl)".*?key="extruder" value="(\d)"', ms, re.S)
+        ok = "Slicing process finished" in log and all((p + ".stl", str(e)) in parts for p, e in proj.get("part_filament", {}).items())
+        # G-Code (falls das CLI ihn schreibt): Pausen an der richtigen Höhe?
+        gcode = ""
+        if os.path.exists(os.path.join(tmp, "chk.3mf")):
+            with zipfile.ZipFile(os.path.join(tmp, "chk.3mf")) as z:
+                g = [n for n in z.namelist() if n.endswith(".gcode")]
+                gcode = z.read(g[0]).decode(errors="ignore") if g else ""
+        info = "kein G-Code aus dem CLI"
+        if gcode:
+            z_at, found, cur = None, [], 0.0
+            for line in gcode.splitlines():
+                if line.startswith("; Z_HEIGHT:"):
+                    cur = float(line.split(":")[1])
+                elif line.strip().startswith("M400 U1"):
+                    found.append(round(cur, 2))
+            info = "Pausen im G-Code vor Layer z = " + ", ".join(map(str, found))
+            ok = ok and len(found) == len(proj["pauses"])
+        print(f"  Slice-Test: {'ok' if ok else 'FEHLER'} – " + ", ".join(f"{n} → Filament {e}" for n, e in parts)
+              + f"; Pausen {proj['pauses']} ({info})")
+        if not ok:
+            sys.exit("Slice-Test fehlgeschlagen – Projekt in Bambu Studio prüfen")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--printer", default="Bambu Lab X2D 0.4 nozzle")
     ap.add_argument("--process", default="0.20mm Standard @BBL X2D")
-    ap.add_argument("--filament", default="Bambu PETG Basic @BBL X2D 0.4 nozzle")
+    ap.add_argument("--filament", default="Bambu PLA Basic @BBL X2D 0.4 nozzle")
     args = ap.parse_args()
     if not os.path.exists(BAMBU):
         sys.exit("Bambu Studio nicht gefunden (/Applications/BambuStudio.app)")
-    stls = [os.path.join(HERE, "stl", f"{n}.stl") for n in ("lid", "lid_inlay")]
-    for f in stls:
-        check_manifold(os.path.basename(f), read_stl(f)[1])
-
-    out = os.path.join(HERE, "stl", "fan_control_lid_2color.3mf")
-    with tempfile.TemporaryDirectory() as tmp:
-        s = write_settings(tmp, args)
-        load = ["--load-settings", f'{s["machine"]};{s["process"]}', "--load-filaments", ";".join(s["filaments"]),
-                "--curr-bed-type", "Textured PEI Plate"]
-        run([BAMBU] + load + ["--assemble", "--outputdir", tmp, "--export-3mf", "asm.3mf"] + stls)
-        patch_project(os.path.join(tmp, "asm.3mf"), out)
-        print(f"{os.path.relpath(out, HERE)}  ({os.path.getsize(out) / 1024:.0f} KB)")
-
-        # Kontrolle: Projekt neu laden und slicen. Der G-Code-Export mit Filamentwechsel scheitert im CLI für den
-        # X2D (Bambu-CLI-Grenze), deshalb zählt hier, dass das Slicen mit 2 Teilen + 2 Filamenten durchläuft.
-        r = subprocess.run([BAMBU, "--debug", "3"] + load + ["--slice", "0", "--outputdir", tmp, "--export-3mf", "chk.3mf", out],
-                           capture_output=True, text=True)
-        log = r.stdout + r.stderr
-        vols = re.search(r"slice_volumes_inner\] (\d+) volumes", log)
-        with zipfile.ZipFile(out) as z:
-            ms = z.read("Metadata/model_settings.config").decode()
-        parts = re.findall(r'key="name" value="(lid[^"]*)".*?key="extruder" value="(\d)"', ms, re.S)
-        ok = "Slicing process finished" in log and vols and vols.group(1) == "2" and ("lid_inlay.stl", "2") in parts
-        print(f"  Slice-Test: {'ok' if ok else 'FEHLER'} – {vols.group(1) if vols else '?'} Teile, "
-              + ", ".join(f"{n} → Filament {e}" for n, e in parts) + f" ({COLOR_BASE} / {COLOR_TEXT})")
-        if not ok:
-            sys.exit("Slice-Test fehlgeschlagen – Projekt in Bambu Studio prüfen")
+    lid_p, body_p = magnet_pauses()
+    build({"stls": ["lid", "lid_inlay"], "assemble": True, "name": "Deckplatte FAN CONTROL", "out": "fan_control_lid_2color.3mf",
+           "colors": [COLOR_BASE, COLOR_TEXT], "part_filament": {"lid_inlay": 2}, "pauses": lid_p}, args)
+    build({"stls": ["body_mount", "mount_bracket"], "out": "fan_control_body.3mf",
+           "colors": [COLOR_BASE], "pauses": body_p}, args)
 
 
 if __name__ == "__main__":

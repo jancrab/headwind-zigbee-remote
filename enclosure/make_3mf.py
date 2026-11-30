@@ -4,7 +4,7 @@
   ./make_3mf.py            -> stl/fan_control_plate.3mf
 
 Alle Teile liegen bereits in Druckorientierung (z = 0) und werden nebeneinander auf eine
-256 × 256-Platte (X1/P1/A1) gelegt. Nur Standard-3MF, keine Slicer-Profile: Material (PETG)
+256 × 256-Platte (X1/P1/A1) gelegt. Nur Standard-3MF, keine Slicer-Profile: Material (PLA)
 und Profil wählst du in Bambu Studio.
 """
 import os, re, sys, zipfile

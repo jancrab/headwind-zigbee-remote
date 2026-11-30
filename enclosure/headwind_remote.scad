@@ -1,4 +1,4 @@
-// Headwind Fan Control – Tischgehäuse (Pultform) mit 3 Tastern, PETG
+// Headwind Fan Control – Tischgehäuse (Pultform) mit 3 Tastern, PLA, Deckel mit 4 Magneten 8 × 2
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Teile:  part = "body" | "body_mount" | "lid" | "lid_inlay" | "mount_bracket" | "fittest"
@@ -7,8 +7,9 @@
 //   fittest:   Streifen der Deckplatte mit einem Taster + Icon + Text (Gravur/Lesbarkeit prüfen)
 // Export: openscad -D 'part="body"' -o stl/body.stl headwind_remote.scad
 //
-// Druck (PETG): 0,2 mm Layer, 4 Perimeter, 25 % Gyroid, keine Stützen.
+// Druck (PLA): 0,2 mm Layer, 4 Perimeter, 25 % Gyroid, keine Stützen.
 //   body: Boden aufs Bett.  lid: Sichtseite aufs Bett (Gravur liegt in den ersten 3 Layern).
+//   Magnete werden eingedruckt: Pause vor dem Deckel-Layer über der Tasche (Höhen per echo "MAGNET_PAUSE").
 //
 // Bestätigt (Passtests 2026-11-29): Taster 12 mm, ESP-Wiege 26,1 × 18,1 mit Klemmschraube.
 
@@ -16,7 +17,7 @@ part = "assembly";
 $fn = 64;
 
 // ---------------- Gehäuse ----------------
-W        = 90;     // Breite (x) – 3 Taster im Abstand BTN_PITCH
+W        = 96;     // Breite (x) – 3 Taster im Abstand BTN_PITCH
 D        = 66;     // Tiefe (y, Front = 0)
 H_FRONT  = 28;     // Höhe Vorderkante
 ANGLE    = 15;     // Neigung der Deckplatte
@@ -28,12 +29,18 @@ LIP_H    = 2.0;    // Zentrierrand unter der Deckplatte
 FIT      = 0.3;    // Spiel Deckplatte/Body
 
 // ---------------- Schrauben ----------------
-BOSS_D     = 7;
-SCREW_PILOT= 2.5;  // M3 selbstschneidend in PETG
-SCREW_CLR  = 3.4;
-SCREW_HEAD = 6.4;  // Senkkopf M3
-BOSS_INSET = 5.2;  // Bossmitte ab Außenkante
-BOSS_TOP_L = 14;   // Länge des schrägen Kopfstücks (Schraubtiefe)
+SCREW_PILOT= 2.5;  // M3 selbstschneidend (ESP-Klemmung)
+
+// Magnete 8 × 2 mm, eingedruckt (Druckpause), je einer in Deckel und Dom pro Ecke
+LAYER      = 0.2;
+MAG_D      = 8.3;   // Tasche
+MAG_H      = 2.2;   // Tasche (Magnet 2,0 + Luft)
+MAG_SKIN   = 0.8;   // Deckel: Material zwischen Sichtseite und Magnet (4 Layer)
+MAG_COVER  = 0.6;   // Deckschicht über der Tasche (3 Layer)
+BOSS_D     = 11;    // Magnetdom im Gehäuse (senkrechte Säule)
+BOSS_INSET = 7.4;   // Magnetmitte ab Außenkante
+LID_BOSS_D = 10.3;  // Verdickung unter der Deckplatte
+LID_BOSS_H = MAG_SKIN + MAG_H + MAG_COVER - LID_T;   // Überstand unter LID_T
 
 // ---------------- ESP32-C6 SuperMini ----------------
 ESP_W   = 18.1;    // gemessen
@@ -43,13 +50,13 @@ ESP_STANDOFF = 2.0;
 USB_W   = 12.5;    // Ausschnitt für Stecker-Overmold
 USB_H   = 7.0;
 USB_ZC  = 1.6;     // Buchsenmitte über PCB-Oberseite
-ESP_Y   = 47;      // hinten an der rechten Seitenwand, USB-C nach rechts (Rückseite frei für Profil-Mount)
+ESP_Y   = 41.5;      // hinten an der rechten Seitenwand, USB-C nach rechts (Rückseite frei für Profil-Mount)
 USB_Z   = FLOOR + ESP_STANDOFF + ESP_PCB + USB_ZC;
 ESP_CLAMP_Y = -2.6;  // Klemmschraube hinter dem Platinenende (lokal, Platine beginnt bei 0)
 
 // ---------------- Taster (12 mm, Metall mit LED-Ring) ----------------
 BTN_PITCH  = 30;     // Mittenabstand
-BTN_Y      = 15;     // entlang der Deckplatte ab Vorderkante
+BTN_Y      = 17;     // entlang der Deckplatte ab Vorderkante
 BTN_HOLE   = 12.2;
 BTN_NUT_D  = 16;     // Mutter unter der Deckplatte (Freiraum)
 BTN_BODY_D = 12;
@@ -158,27 +165,23 @@ module espPos() {   // lokal: x = Platinenbreite, y = Länge mit USB-C am Ende y
 module body() {
     difference() {
         union() {
-            // Wand und Schraubdome erst vereinen, dann EINMAL an der Deckplattenebene schneiden
+            // Wand an der Deckplattenebene schneiden, Magnetdome LID_BOSS_H tiefer (dort sitzt die Verdickung der Deckplatte)
             intersection() {
-                union() {
-                    difference() {
-                        linear_extrude(H_BACK + 10) footprint();
-                        translate([0, 0, FLOOR]) linear_extrude(H_BACK + 20) footprint(WALL);
-                    }
-                    intersection() {
-                        for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET]) hull() {
-                            lidFrame() translate([sx * (W/2 - BOSS_INSET), ly, -BOSS_TOP_L]) cylinder(d = BOSS_D, h = BOSS_TOP_L + 1);
-                            translate([sx * (W/2 - BOSS_INSET), ly * cos(ANGLE) + BOSS_TOP_L * sin(ANGLE), 0])
-                                cylinder(d = BOSS_D, h = H_FRONT + ly * sin(ANGLE) - BOSS_TOP_L * cos(ANGLE));
-                        }
-                        linear_extrude(H_BACK + 10) footprint(0.1);
-                    }
+                difference() {
+                    linear_extrude(H_BACK + 10) footprint();
+                    translate([0, 0, FLOOR]) linear_extrude(H_BACK + 20) footprint(WALL);
                 }
                 belowTop();
             }
+            intersection() {
+                domePositions() translate([0, 0, 1]) cylinder(d = BOSS_D, h = H_BACK + 10);
+                linear_extrude(H_BACK + 10) footprint(0.1);
+                belowTop(-LID_BOSS_H);
+            }
             espCradle();
         }
-        lidFrame() bossPositions() translate([0, 0, -12]) cylinder(d = SCREW_PILOT, h = 13);
+        // Magnettaschen in den Domen, waagerecht, auf Layergrenze
+        domePositions() translate([0, 0, domePocketTop($ly) - MAG_H]) cylinder(d = MAG_D, h = MAG_H);
         espClampHole();
         translate([W/2 - WALL/2, ESP_Y, USB_Z])
             rotate([0, 90, 0]) roundedRect([USB_H, USB_W], 2, WALL + 2, center = true);
@@ -187,6 +190,17 @@ module body() {
             translate([sx * (W/2 - 10), y, -0.01]) cylinder(d = 10.4, h = 0.8);
     }
 }
+
+// Dome: senkrechte Säule, Achse durch den Magnetpunkt unter der Deckplatte (Deckplatten-Koordinaten ly, z = -LID_BOSS_H)
+function domeY(ly) = ly * cos(ANGLE) + LID_BOSS_H * sin(ANGLE);
+function domeTopLow(ly) = H_FRONT + (domeY(ly) - BOSS_D/2) * tan(ANGLE) - LID_BOSS_H / cos(ANGLE);
+function domePocketTop(ly) = floor((domeTopLow(ly) - MAG_COVER) / LAYER + 1e-6) * LAYER;
+module domePositions() {
+    for (sx = [-1, 1], ly = [BOSS_INSET, L_LID - BOSS_INSET])
+        let($ly = ly) translate([sx * (W/2 - BOSS_INSET), domeY(ly), 0]) children();
+}
+_lidPause = MAG_SKIN + MAG_H + LAYER;
+echo(str("MAGNET_PAUSE lid=", _lidPause, " body=", domePocketTop(BOSS_INSET) + LAYER, ",", domePocketTop(L_LID - BOSS_INSET) + LAYER));
 
 module espCradle() {
     rail = 2.0;
@@ -282,18 +296,20 @@ module lid() {
                         linear_extrude(H_BACK + 20) footprint(WALL + FIT + 1.6);
                     }
                 }
-                lidFrame() bossPositions() translate([0, 0, -LIP_H - 1]) cylinder(d = BOSS_D + 1.0, h = LIP_H + 1);
+                lidFrame() bossPositions() translate([0, 0, -LIP_H - 1]) cylinder(d = BOSS_D * 1.04 + 1.0, h = LIP_H + 1);
+            }
+            // Verdickung für die Magnete, liegt auf den Domen
+            intersection() {
+                lidFrame() bossPositions() translate([0, 0, -LID_BOSS_H]) cylinder(d = LID_BOSS_D, h = LID_BOSS_H + 0.01);
+                linear_extrude(H_BACK + 20) footprint(WALL + FIT);
             }
         }
         lidFrame() {
             for (i = [0 : len(BTN_NAMES) - 1]) translate([btnX(i), BTN_Y, -5]) cylinder(d = BTN_HOLE, h = 10);
             // Gravur
             translate([0, 0, LID_T - ENGRAVE]) linear_extrude(ENGRAVE + 1) graphics2D();
-            // Schrauben mit Senkung
-            bossPositions() {
-                translate([0, 0, -5]) cylinder(d = SCREW_CLR, h = 10);
-                translate([0, 0, LID_T - 1.7]) cylinder(d1 = SCREW_CLR, d2 = SCREW_HEAD, h = 1.71);
-            }
+            // Magnettaschen (geschlossen, Sichtseite liegt beim Druck unten)
+            bossPositions() translate([0, 0, LID_T - MAG_SKIN - MAG_H]) cylinder(d = MAG_D, h = MAG_H);
         }
     }
 }
@@ -355,16 +371,18 @@ module comp(name) {
 check_a = "body";
 check_b = "lid";
 
-PETG        = "#e8e8ea";
-PETG_ACCENT = "#2b2e33";   // Deckplatte dunkel
+BODY_COL    = "#e8e8ea";
+LID_COL     = "#2b2e33";   // Deckplatte dunkel
 INLAY       = "#f2f2f2";   // Schrift/Icons hell
 
 module assembly(explode = 0) {
-    color(PETG) bodyFull();
+    color(BODY_COL) bodyFull();
+    color("#8a8f96") domePositions() translate([0, 0, domePocketTop($ly) - MAG_H + 0.1]) cylinder(d = 8, h = 2);
     if (mount_on) { color("#ff6a13") mountBracket(); profileDummy(); }
     espDummy();
     translate([0, 0, explode]) {
-        color(PETG_ACCENT) lid();
+        color(LID_COL) lid();
+        color("#8a8f96") lidFrame() bossPositions() translate([0, 0, LID_T - MAG_SKIN - MAG_H + 0.1]) cylinder(d = 8, h = 2);
         color(INLAY) lidInlay();
         btnDummy();
     }
@@ -394,4 +412,5 @@ else if (part == "assembly_mount") assembly(0);
 else if (part == "installed") rotate([MOUNT_TILT, 0, 0]) assembly(0);
 else if (part == "mount_bracket") rotate([180, 0, 0]) mountBracket();
 else if (part == "graphics") graphics2D();
+else if (part == "section") intersection() { assembly(0); translate([W/2 - BOSS_INSET, -10, -10]) cube([30, 100, 100]); }
 else assembly(0);
