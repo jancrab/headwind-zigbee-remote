@@ -13,6 +13,7 @@
 | SEAT (aux1) | NO / LED+ | GPIO21 / GPIO2 |
 | alle drei | C / LED− | GND |
 
+- **Polung:** Taster egal (NO und C vertauschbar, nur NC nicht nehmen). LED nicht egal: + an GPIO, − an GND. Verkehrt herum bleibt sie dunkel, geht aber nicht kaputt.
 - Keine Widerstände: Die Taster laufen mit internem Pullup, die LEDs sind 5-V-Typen mit eingebautem Vorwiderstand (an 3,3 V etwas dunkler).
 - GND: eine Leitung vom ESP an einen Lötstern oder eine Mini-Wago, von dort je C und LED− der drei Taster. Alternativ am Taster C und LED− brücken und nur eine Leitung pro Taster zurückführen.
 - Litze 0,14–0,25 mm², 10–12 cm zwischen Deckplatte und ESP, damit sich die Deckplatte zum Verschrauben aufklappen lässt.
