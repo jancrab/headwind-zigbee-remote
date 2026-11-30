@@ -40,7 +40,7 @@ Jedes Projekt gibt es ohne und mit Griffmulde vorne (`*_griff.3mf`, passende STL
 - **Gehäuse + Profil-Konsole** `enclosure/stl/fan_control_body.3mf`: **Pause bei 26,8 mm** (2 Magnete in die vorderen Dome), **Pause bei 40,6 mm** (2 Magnete in die hinteren Dome).
 - Magnete: einen Tropfen Sekundenkleber in die Tasche, damit die Düse den Magneten nicht herauszieht; der Magnet muss bündig unter der Taschenkante liegen. Danach am Drucker „Fortsetzen“.
 - **Polung:** Alle Magnete aus einem Stapel nehmen und die obere Seite mit Edding markieren. Gehäuse: markierte Seite **nach oben**. Deckplatte: markierte Seite **nach unten** (die Deckplatte liegt beim Druck kopfüber). Vor dem Druck an zwei Magneten nachprüfen: markiert gegen unmarkiert zieht sich an.
-- **Andere Drucker / ohne Projekt:** In `fan_control_plate.3mf` ist die Deckplatte ein Objekt aus zwei Teilen, dem Teil `lid_inlay` die zweite Farbe zuweisen. Ohne AMS: Teil löschen, die Gravur bleibt vertieft.
+- **Andere Drucker / ohne Projekt:** `lid.stl` (bzw. `lid_griff.stl`) und `lid_inlay.stl` zusammen als ein Objekt mit zwei Teilen laden, dem Einleger die zweite Farbe geben, Pause bei 3,2 mm setzen. Ohne AMS den Einleger weglassen, die Gravur bleibt vertieft.
 - **Gehäuse** mit dem Boden aufs Bett, keine Stützen.
 
 ## Reihenfolge

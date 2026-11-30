@@ -20,8 +20,37 @@ SYSDIR = os.path.expanduser("~/Library/Application Support/BambuStudio/system/BB
 COLOR_BASE = "#2B2E33"   # Deckplatte / Gehäuse
 COLOR_TEXT = "#FFFFFF"   # Schrift + Icons (weißes PLA)
 
-sys.path.insert(0, HERE)
-from make_3mf import read_stl, check_manifold  # noqa: E402
+def read_stl(path):
+    txt = open(path).read()
+    pts = [tuple(float(v) for v in m.groups())
+           for m in re.finditer(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", txt)]
+    if not pts or len(pts) % 3:
+        sys.exit(f"{path}: keine gültige ASCII-STL")
+    index, verts, tris = {}, [], []
+    for i in range(0, len(pts), 3):
+        tri = []
+        for p in pts[i:i + 3]:
+            key = tuple(round(c, 5) for c in p)
+            if key not in index:
+                index[key] = len(verts)
+                verts.append(key)
+            tri.append(index[key])
+        if len(set(tri)) == 3:          # degenerierte Dreiecke weglassen
+            tris.append(tri)
+    return verts, tris
+
+
+def check_manifold(name, tris):
+    """Jede gerichtete Kante genau einmal, Gegenkante vorhanden -> geschlossen und mannigfaltig."""
+    from collections import Counter
+    e = Counter()
+    for a, b, c in tris:
+        for x in ((a, b), (b, c), (c, a)):
+            e[x] += 1
+    dup = sum(1 for v in e.values() if v > 1)
+    open_ = sum(1 for (a, b) in e if (b, a) not in e)
+    if dup or open_:
+        sys.exit(f"{name}: nicht mannigfaltig ({dup} doppelte, {open_} offene Kanten) – SCAD reparieren")
 
 
 def resolve(kind, name):

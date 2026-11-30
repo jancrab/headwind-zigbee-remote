@@ -21,3 +21,6 @@ z2m/headwind_kickr.png
 
 # Serielle Mitschnitte
 logs/
+
+# Bambu-CLI-Ausgabe
+result.json

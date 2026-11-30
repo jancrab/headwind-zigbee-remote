@@ -5,7 +5,7 @@
 //         | "assembly" | "exploded" | "assembly_mount" | "installed"
 //   lid_inlay: Icons + Schrift als eigenes Teil für Zweifarbdruck (liegt bündig in der Gravur der Deckplatte)
 //   fittest:   Streifen der Deckplatte mit einem Taster + Icon + Text (Gravur/Lesbarkeit prüfen)
-// Export: openscad -D 'part="body"' -o stl/body.stl headwind_remote.scad
+// Export: ./build.sh (STLs ohne/mit Griffmulde, Renders, Passtest, Bambu-Projekte)
 //
 // Druck (PLA): 0,2 mm Layer, 4 Perimeter, 25 % Gyroid, keine Stützen.
 //   body: Boden aufs Bett.  lid: Sichtseite aufs Bett (Gravur liegt in den ersten 3 Layern).

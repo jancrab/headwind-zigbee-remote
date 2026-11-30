@@ -49,11 +49,7 @@ Converter und Anleitung: [`z2m/`](z2m/README.md). Zusatztasten: Blueprint in [`h
 
 Pultgehäuse aus PLA (96 × 66 mm), Deckplatte mit 8 eingedruckten Magneten 8 × 2 mm statt Schrauben, in OpenSCAD: [`enclosure/headwind_remote.scad`](enclosure/headwind_remote.scad), fertige STLs in [`enclosure/stl/`](enclosure/stl). Titel „FAN CONTROL“, Icons (Headwind-Lüfter, Pedalbox, Rennschale) und Beschriftung sind in die Deckplatte graviert, als eigener Einleger für den Zweifarbdruck. Neu bauen mit `enclosure/build.sh` (OpenSCAD ≥ 2025, manifold). Passtest: [`enclosure/PASSTEST.md`](enclosure/PASSTEST.md).
 
-**Druckfertig für Bambu Studio:** [`enclosure/stl/fan_control_plate.3mf`](enclosure/stl/fan_control_plate.3mf) –
-Deckplatte (2 Teile: Platte + Schrift für die 2. Farbe), Gehäuse, Gravur-Passtest und Profil-Konsole auf einer
-256 × 256-Platte (X1/P1/A1), alles schon in Druckorientierung. Neu erzeugen mit `enclosure/make_3mf.py` (läuft auch in `build.sh`).
-
-**Bambu-Projekte (X2D, PLA, Farben und Magnet-Pausen gesetzt):** Deckplatte zweifarbig [`enclosure/stl/fan_control_lid_2color.3mf`](enclosure/stl/fan_control_lid_2color.3mf), Gehäuse + Konsole [`enclosure/stl/fan_control_body.3mf`](enclosure/stl/fan_control_body.3mf), erzeugt mit `enclosure/make_bambu_project.py`. Pausen und Polung: [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md#druck).
+**Bambu-Projekte (X2D, PLA, Farben und Magnet-Pausen gesetzt):** Deckplatte zweifarbig [`enclosure/stl/fan_control_lid_2color.3mf`](enclosure/stl/fan_control_lid_2color.3mf), Gehäuse + Konsole [`enclosure/stl/fan_control_body.3mf`](enclosure/stl/fan_control_body.3mf), mit Griffmulde jeweils `*_griff.3mf`. Für andere Slicer liegen die Einzel-STLs daneben (in Druckorientierung). Erzeugt mit `enclosure/make_bambu_project.py`. Pausen und Polung: [`docs/ASSEMBLY.md`](docs/ASSEMBLY.md#druck).
 
 **Optional: Konsole für senkrechtes 40×40-Alu-Profil** – das Profil steht hinter der Remote.
 `stl/mount_bracket.stl` (Winkelkonsole: Platte mit Rippe für Nut 8, Ablage, Seitenrippen) + `stl/body_mount.stl`
