@@ -16,7 +16,7 @@ Tasten-LED ◀──Zigbee── Z2M  aux1_state: ON ◀── Blueprint ◀─�
    Bei jedem Wechsel des Endpoint-Layouts (zuletzt: Redesign ohne Display): Gerät in Z2M entfernen und neu anlernen.
 2. Blueprint importieren: Einstellungen → Automationen → Blueprints → **Blueprint importieren** mit
    `https://github.com/jancrab/headwind-zigbee-remote/blob/main/ha/blueprints/headwind_remote_buttons.yaml`
-   (das Repo ist privat – dann die Datei nach `/config/blueprints/automation/headwind/` kopieren und HA neu laden).
+   (alternativ die Datei nach `/config/blueprints/automation/headwind/` kopieren und die Automationen neu laden).
 3. **Eine** Automation aus dem Blueprint anlegen (HA ≥ 2024.10; Friendly Name der Remote ohne „/“):
    - **Remote**: das Z2M-Gerät auswählen (Liste zeigt alle MQTT-Geräte). Das Topic ergibt sich aus dem
      Gerätenamen = Friendly Name und folgt Umbenennungen in Z2M automatisch. Vorausgesetzt ist das
